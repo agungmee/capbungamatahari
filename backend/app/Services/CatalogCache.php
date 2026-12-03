@@ -17,10 +17,21 @@ class CatalogCache
         return (int) Cache::get(self::VERSION_KEY, 1);
     }
 
+    /**
+     * Naikkan versi. Kunci yang belum ada harus diisi 1 dulu (= default
+     * version()); tanpa itu increment pertama membuatnya 1 dan versi tidak
+     * berubah, sehingga invalidasi pertama diam-diam tak berefek.
+     */
+    private static function bump(): void
+    {
+        Cache::add(self::VERSION_KEY, 1);
+        Cache::increment(self::VERSION_KEY);
+    }
+
     public static function forget(string $key): void
     {
         // Naikkan versi → seluruh key lama tidak terpakai lagi dan kadaluarsa sendiri.
-        Cache::increment(self::VERSION_KEY);
+        self::bump();
         Cache::forget('home:'.self::version());
         Cache::forget($key);
     }
@@ -42,6 +53,6 @@ class CatalogCache
      */
     public static function flushCatalog(): void
     {
-        Cache::increment(self::VERSION_KEY);
+        self::bump();
     }
 }

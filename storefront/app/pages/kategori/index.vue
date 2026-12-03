@@ -30,10 +30,10 @@ onMounted(async () => {
         v-for="c in categories"
         :key="c.id"
         :to="`/kategori/${c.slug}`"
-        class="tap hover-lift flex flex-col items-center gap-2 rounded-md bg-surface p-4 shadow-card"
+        class="tap hover-lift flex flex-col items-center gap-2 rounded-2xl border border-line/80 bg-surface p-4 shadow-card"
       >
-        <span class="flex h-16 w-16 items-center justify-center rounded-full" :style="{ backgroundColor: c.color || '#E5EEDF' }">
-          <CategoryIcon :name="c.icon" :size="30" :image="c.icon_image" />
+        <span class="flex h-16 w-16 items-center justify-center rounded-2xl text-ink" :style="{ backgroundColor: (c.color && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#E5EEDF') + '33' }">
+          <CategoryIcon :name="c.icon" :size="30" />
         </span>
         <span class="text-center text-[13px] font-600 text-ink">{{ c.name }}</span>
         <span class="text-[11px] text-muted">{{ c.product_count }} produk</span>

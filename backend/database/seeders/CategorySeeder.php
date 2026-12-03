@@ -15,9 +15,9 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         $tree = [
-            ['name' => 'Saus & Dressing', 'slug' => 'saus-dressing', 'icon' => 'cabai', 'color' => '#F2A99B', 'sort_order' => 1],
-            ['name' => 'Minyak', 'slug' => 'minyak', 'icon' => 'botol', 'color' => '#F7D486', 'sort_order' => 2],
-            ['name' => 'Cuka', 'slug' => 'cuka', 'icon' => 'botol', 'color' => '#EBD8A6', 'sort_order' => 3],
+            ['name' => 'Saus & Dressing', 'slug' => 'saus-dressing', 'icon' => 'saus', 'color' => '#F2A99B', 'sort_order' => 1],
+            ['name' => 'Minyak', 'slug' => 'minyak', 'icon' => 'minyak', 'color' => '#F7D486', 'sort_order' => 2],
+            ['name' => 'Cuka', 'slug' => 'cuka', 'icon' => 'cuka', 'color' => '#EBD8A6', 'sort_order' => 3],
             ['name' => 'Bumbu Masak Instant', 'slug' => 'bumbu-masak-instant', 'icon' => 'sachet', 'color' => '#F0C08A', 'sort_order' => 4],
         ];
 

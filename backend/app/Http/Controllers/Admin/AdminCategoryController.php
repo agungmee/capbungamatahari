@@ -124,7 +124,7 @@ class AdminCategoryController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'slug' => ['nullable', 'string', 'max:120'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'icon' => ['required', 'in:ulekan,cabai,rempah,botol,sachet,bubuk,paket'],
+            'icon' => ['required', 'in:ulekan,cabai,rempah,botol,sachet,bubuk,paket,saus,minyak,cuka'],
             'color' => ['required', 'string', 'max:20'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],

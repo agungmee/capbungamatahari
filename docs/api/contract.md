@@ -77,7 +77,7 @@ FlashSaleResponse {
 }
 Category {
   id: number; parent_id: number | null; name: string; slug: string;
-  icon: string;                      // key ikon (ulekan, cabai, rempah, botol, sachet, bubuk, paket)
+  icon: string;                      // key ikon (saus, minyak, cuka, sachet, botol, cabai, rempah, bubuk, ulekan, paket)
   color: string;                     // hex pastel untuk background bulat
   sort_order: number; is_active: boolean;
   is_featured?: boolean;           // true bila tampil sebagai ikon bulat di beranda (maks 7)

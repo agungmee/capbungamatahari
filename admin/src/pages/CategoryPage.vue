@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 
 import type { CategoryInput } from '@/api/admin-types';
 import type { Category } from '@cbm/shared';
-import { ApiError, apiDelete, apiGet, apiPost, apiPut, apiUpload } from '@/api/client';
+import { ApiError, apiDelete, apiGet, apiPost, apiPut } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FormField from '@/components/ui/FormField.vue';
@@ -18,10 +18,10 @@ const confirm = useConfirmStore();
 
 /**
  * Key ikon contract (docs/api/contract.md → Category.icon).
- * Wajib identik dengan validasi backend (in:ulekan,cabai,rempah,botol,
- * sachet,bubuk,paket).
+ * Wajib identik dengan validasi backend (in:ulekan,cabai,rempah,botol,sachet,
+ * bubuk,paket,saus,minyak,cuka).
  */
-const ICON_KEYS = ['ulekan', 'cabai', 'rempah', 'botol', 'sachet', 'bubuk', 'paket'] as const;
+const ICON_KEYS = ['saus', 'minyak', 'cuka', 'sachet', 'botol', 'cabai', 'rempah', 'bubuk', 'ulekan', 'paket'] as const;
 const DEFAULT_COLOR = '#F5C542';
 
 /** Baris pohon: kategori + posisinya (tingkat, index dalam grup saudara). */
@@ -141,41 +141,6 @@ function openCreate(parent: Category | null) {
   parentLocked.value = false;
   fieldErrors.value = {};
   modalOpen.value = true;
-}
-
-/* ---------- Gambar ikon kategori (opsional; mengalahkan ikon vektor) ---------- */
-const uploadingIcon = ref(false);
-
-async function pickIconFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file || !form.id) return;
-  uploadingIcon.value = true;
-  try {
-    const data = new FormData();
-    data.append('file', file);
-    const res = await apiUpload<{ icon_image: string }>(`/admin/categories/${form.id}/icon-image`, data);
-    if (res.data?.icon_image) {
-      form.icon_image = res.data.icon_image;
-      toast.push('Gambar ikon diunggah.', 'success');
-    }
-  } catch (error) {
-    toast.push(error instanceof ApiError ? error.message : 'Gagal mengunggah gambar ikon.', 'error');
-  } finally {
-    uploadingIcon.value = false;
-  }
-}
-
-async function removeIconFile(): Promise<void> {
-  if (!form.id) return;
-  try {
-    await apiDelete(`/admin/categories/${form.id}/icon-image`);
-    form.icon_image = '';
-    toast.push('Gambar ikon dihapus — kembali ke ikon vektor.', 'success');
-  } catch (error) {
-    toast.push(error instanceof ApiError ? error.message : 'Gagal menghapus gambar ikon.', 'error');
-  }
 }
 
 function openEdit(node: FlatNode) {
@@ -533,48 +498,6 @@ onMounted(load);
           </div>
         </FormField>
 
-        <!-- Gambar ikon opsional: bila ada, storefront menampilkan gambar ini
-             menggantikan ikon vektor di atas. -->
-        <FormField
-          label="Gambar Ikon (opsional)"
-          hint="Upload PNG/SVG utk menggantikan ikon vektor — tampil di kategori & beranda."
-        >
-          <div class="flex items-center gap-3">
-            <div
-              class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-white p-1"
-              :style="{ backgroundColor: form.color }"
-            >
-              <img
-                v-if="form.icon_image"
-                :src="form.icon_image"
-                alt="Gambar ikon kategori"
-                class="max-h-full max-w-full object-contain"
-              />
-              <span v-else class="text-[10px] text-muted">Vektor</span>
-            </div>
-            <div class="flex flex-col gap-2">
-              <label v-if="form.id" class="btn btn-outline btn-sm cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
-                  class="hidden"
-                  :disabled="uploadingIcon"
-                  @change="pickIconFile"
-                />
-                {{ uploadingIcon ? 'Mengunggah…' : form.icon_image ? 'Ganti gambar' : 'Unggah gambar' }}
-              </label>
-              <span v-else class="text-[12px] text-muted">Simpan kategori dulu untuk mengunggah gambar.</span>
-              <button
-                v-if="form.icon_image"
-                type="button"
-                class="btn btn-ghost btn-sm text-bad"
-                @click="removeIconFile"
-              >
-                Hapus gambar
-              </button>
-            </div>
-          </div>
-        </FormField>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <FormField label="Urutan" :error="fieldErrors.sort_order">

@@ -2,7 +2,8 @@
 import type { Category } from '@cbm/shared';
 
 /**
- * Kategori beranda: kartu lembut berwarna tint dari warna kategori (admin).
+ * Kategori beranda: kartu lembut berwarna tint dari warna kategori (admin),
+ * ikon vektor garis (CategoryIcon) — gambar ikon upload tidak dipakai di sini.
  * Warna admin cenderung pekat, jadi dipakai sebagai tint tipis (alpha) agar
  * tetap senada dengan palet lembut. Mobile: scroll horizontal; desktop: grid.
  */
@@ -28,10 +29,10 @@ function tint(color: string | null | undefined, alpha: string): string {
         :style="{ backgroundColor: tint(c.color, '1F') }"
       >
         <span
-          class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/80 lg:h-16 lg:w-16"
+          class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/85 text-ink lg:h-16 lg:w-16"
           :style="{ boxShadow: `inset 0 0 0 1px ${tint(c.color, '40')}` }"
         >
-          <CategoryIcon :name="c.icon" :size="44" :image="c.icon_image" />
+          <CategoryIcon :name="c.icon" :size="28" />
         </span>
         <span class="min-w-0">
           <span class="block text-[12px] leading-tight font-600 text-ink lg:text-[15px]">{{ c.name }}</span>
