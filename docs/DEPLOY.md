@@ -65,6 +65,12 @@ pm2 restart cbm-storefront cbm-queue cbm-schedule
 > menaruh dependensi runtime di `.output/server/node_modules`. Tanpa itu SSR gagal
 > dengan `ERR_MODULE_NOT_FOUND: unhead`.
 >
+> **Penting:** definisi proses pm2 ada di `infra/ecosystem.production.cjs`. Di server
+> salin sebagai `/var/www/capbungamatahari/ecosystem.config.js` lalu
+> `pm2 start ecosystem.config.js && pm2 save`. Jangan `pm2 start` file `.cjs` itu
+> langsung: pm2 tidak mengenalinya sebagai ecosystem dan menjalankannya sebagai
+> skrip biasa (proses bernama `ecosystem.production`, storefront 502).
+>
 > **Penting:** `pm2 restart cbm-storefront` **wajib** setiap deploy storefront —
 > Nitro menyimpan manifest chunk di memori; tanpa restart ia meminta file yang sudah
 > terhapus rsync (gejala: 500 "Cannot find module .../chunks/build/..." atau aset
