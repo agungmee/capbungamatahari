@@ -23,7 +23,7 @@ Cap Bunga Matahari memakai port **3050** (3040 sudah terpakai xten).
 
 | Layanan | Port/proses | Catatan |
 |---|---|---|
-| API Laravel | (tanpa port) | dilayani PHP-FPM `unix:/var/run/php/php8.4-fpm.sock` via Nginx |
+| API Laravel | (tanpa port) | dilayani pool PHP-FPM khusus `capbungamatahari` (`unix:/run/php/php8.4-fpm-capbungamatahari.sock`) via Nginx |
 | Storefront Nuxt SSR | `127.0.0.1:3050` | pm2 `cbm-storefront`, cluster 2 instance |
 | Queue notifikasi | pm2 `cbm-queue` | `queue:work`, Redis |
 | Scheduler | pm2 `cbm-schedule` | `schedule:work` — melepas reserve stok order kedaluwarsa tiap menit |
@@ -247,22 +247,41 @@ sudo find storage bootstrap/cache -type d -exec chmod g+s {} +
 Tanda-tandanya: preview banner kosong di admin, `image_path` string kosong di
 tabel `banners`, dan `sudo -u www-data touch storage/.../.wtest` → Permission denied.
 
-Batas upload. Admin mengizinkan video tutorial sampai 100 MB, tetapi **server ini
-belum dinaikkan** — nilai terkini (Des 2026): PHP-FPM `upload_max_filesize = 16M`,
-`post_max_size = 18M` (default server, dipakai bersama aplikasi lain); nginx vhost
-`client_max_body_size 25m`. Video > ±16 MB akan ditolak. Untuk menaikkan, ubah
-kedua-duanya bersamaan lalu reload:
-
-- `/etc/php/8.4/fpm/conf.d/99-capbungamatahari.ini`: `upload_max_filesize = 100M`,
-  `post_max_size = 110M` (file di `conf.d` MENIMPA `/etc/php/8.4/fpm/php.ini` —
-  cek dgn `sudo /usr/sbin/php-fpm8.4 -i` bukan `php -i` CLI; berlaku untuk
-  **semua** situs di pool FPM ini), lalu `sudo systemctl reload php8.4-fpm`.
-- nginx `/etc/nginx/sites-available/capbungamatahari`:
-  `client_max_body_size 100m;`, lalu `sudo nginx -t && sudo systemctl reload nginx`.
+Batas upload (video tutorial s/d 100 MB) diatur di **pool PHP-FPM khusus**
+`/etc/php/8.4/fpm/pool.d/capbungamatahari.conf` (salinan `infra/php-fpm/capbungamatahari.conf`):
+`upload_max_filesize = 100M`, `post_max_size = 110M` via `php_admin_value`. Pool `www`
+bawaan dipakai situs lain dan dibatasi 16M oleh `conf.d/99-xten.ini` — **jangan**
+ubah file itu untuk keperluan Cap Bunga Matahari. Nginx vhost: `client_max_body_size 110m`.
+Setelah mengubah: `sudo /usr/sbin/php-fpm8.4 -t && sudo systemctl reload php8.4-fpm`,
+`sudo nginx -t && sudo systemctl reload nginx`. Uji cepat tanpa login: POST 40 MB ke
+`/api/v1/admin/tutorials` harus membalas **401**, bukan 413 / `POST data is too large`.
 
 Tanda batas terlalu kecil: unggah video tutorial yang melebihi batas di admin menolak
 dgn `The POST data is too large.` (dilempar middleware `ValidatePostSize`
 Laravel ketika `CONTENT_LENGTH` melebihi `post_max_size`).
+
+## Backup
+
+`/usr/local/bin/cbm-backup.sh` (salinan `infra/backup/cbm-backup.sh`) dijalankan root
+tiap hari 02:30 lewat `/etc/cron.d/capbungamatahari-backup`, log di
+`/var/log/capbungamatahari/backup.log`. Hasil di `/var/backups/capbungamatahari/`
+(mode 700, root):
+
+- `db/cbm-*.dump` — `pg_dump -Fc` harian, disimpan 14 hari.
+- `storage/storage-*.tar.gz` — `storage/app/public` tiap Minggu, 4 salinan terakhir
+  (manual: `sudo cbm-backup.sh --with-storage`).
+
+Pulihkan: `sudo -u postgres pg_restore -d cbm --clean --if-exists <file.dump>`.
+Backup masih di VPS yang sama — tarik salinan berkala ke luar server, mis.
+`rsync -az --rsync-path="sudo rsync" ubuntu@43.157.203.115:/var/backups/capbungamatahari/ ~/backup-cbm/`.
+
+## APP_KEY
+
+Harus 32 byte (`base64:` + 44 karakter). Kunci lama hanya 24 byte sehingga log berisi
+`Unsupported cipher or incorrect key length`; diganti 2026-12-04 lewat
+`php artisan key:generate --force`. `key:generate` menulis ulang `.env` milik
+`ubuntu:ubuntu` — **selalu** kembalikan `sudo chgrp www-data .env && sudo chmod 640 .env`,
+lalu `php artisan config:cache`.
 
 ## Masalah yang pernah terjadi
 
