@@ -31,7 +31,7 @@ const filtered = computed(() => {
         <div v-for="(f, i) in filtered" :key="i" class="overflow-hidden rounded-md bg-surface shadow-card">
           <button class="flex w-full items-center justify-between gap-2 p-3 text-left" @click="openIdx = openIdx === i ? null : i">
             <span class="text-[13px] font-600 text-ink">{{ f.q }}</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 transition-transform duration-200" :class="openIdx === i ? 'rotate-180' : ''"><path d="M6 9l6 6 6-6" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 transition-transform duration-200" :class="openIdx === i ? 'rotate-180' : ''"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           <div v-show="openIdx === i" class="px-3 pb-3 text-[13px] leading-relaxed text-muted">{{ f.a }}</div>
         </div>

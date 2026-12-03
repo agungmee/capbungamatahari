@@ -41,7 +41,7 @@ function onPaid() {
 }
 
 function spawnConfetti() {
-  const colors = ['#6B4226', '#F5C542', '#F5D9C0', '#ECD9C1', '#3BA776'];
+  const colors = ['#3F6B4E', '#F9EBB8', '#FAE6D4', '#F4ECDC', '#3BA776'];
   confetti.value = Array.from({ length: 24 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,

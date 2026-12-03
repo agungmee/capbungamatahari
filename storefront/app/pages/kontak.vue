@@ -31,10 +31,10 @@ const wa = computed(() => `https://wa.me/${config.public.waNumber}?text=${encode
               class="tap flex items-center gap-3 rounded-md px-2 py-2.5 text-[14px] font-600 text-ink hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none"
             >
               <span class="flex h-9 w-9 items-center justify-center rounded-full bg-pastel-mint/50">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="#6B4226" aria-hidden="true"><path :d="s.path" /></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="#3F6B4E" aria-hidden="true"><path :d="s.path" /></svg>
               </span>
               {{ s.label }}
-              <svg class="ml-auto" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+              <svg class="ml-auto" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
             </a>
           </li>
         </ul>
@@ -47,7 +47,7 @@ const wa = computed(() => `https://wa.me/${config.public.waNumber}?text=${encode
       </div>
       <NuxtLink to="/faq" class="tap flex items-center justify-between rounded-md bg-surface p-4 shadow-card">
         <span class="text-[14px] font-600 text-ink">Pertanyaan Umum (FAQ)</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </NuxtLink>
     </div>
   </div>

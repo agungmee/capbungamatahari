@@ -2,22 +2,22 @@
 
 /* Design token -> Tailwind theme. Semua warna/radius/spasi/font dari token. */
 @theme {
-  --color-brand-yellow: #f5c542;
-  --color-brand-yellow-deep: #e8a317;
-  --color-brand-teal: #6b4226;
-  --color-brand-teal-dark: #4b2e1a;
-  --color-pastel-mint: #d9e3c8;
-  --color-pastel-peach: #f5d9c0;
-  --color-pastel-lilac: #ecd9c1;
+  --color-brand-yellow: #F9EBB8;
+  --color-brand-yellow-deep: #F0D883;
+  --color-brand-teal: #3F6B4E;
+  --color-brand-teal-dark: #2F5240;
+  --color-pastel-mint: #E5EEDF;
+  --color-pastel-peach: #FAE6D4;
+  --color-pastel-lilac: #F4ECDC;
 
-  --color-bg: #f7f9fa;
+  --color-bg: #FAF7F0;
   --color-surface: #ffffff;
-  --color-ink: #1e2a2b;
-  --color-muted: #6b7b7c;
+  --color-ink: #2A2925;
+  --color-muted: #736E64;
   /* Versi lebih gelap dari muted — dipakai teks kecil di desktop agar
      lolos WCAG AA (4.5:1) di atas putih; mobile tetap memakai --color-muted. */
-  --color-muted-strong: #556465;
-  --color-line: #e6ecec;
+  --color-muted-strong: #5A554B;
+  --color-line: #ECE6D9;
 
   --color-success: #3ba776;
   --color-danger: #e2574c;
@@ -33,8 +33,18 @@
   --font-heading: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-card: 0 2px 12px rgba(30, 42, 43, 0.07);
-  --shadow-card-hover: 0 8px 24px rgba(30, 42, 43, 0.12);
+  /* Bobot huruf numerik (font-500 … font-900) dipakai di seluruh komponen.
+     Tailwind v4 hanya mengenal nama (font-semibold dst.) — tanpa baris ini
+     kelas font-600/700 tak menghasilkan CSS dan semua teks tampil 400.
+     Font termuat: Poppins & Inter 400/600/700. */
+  --font-weight-500: 500;
+  --font-weight-600: 600;
+  --font-weight-700: 700;
+  --font-weight-800: 800;
+  --font-weight-900: 900;
+
+  --shadow-card: 0 1px 2px rgba(42, 41, 37, 0.04), 0 4px 16px rgba(42, 41, 37, 0.05);
+  --shadow-card-hover: 0 2px 4px rgba(42, 41, 37, 0.04), 0 12px 28px rgba(42, 41, 37, 0.09);
   --shadow-sheet: 0 -8px 32px rgba(30, 42, 43, 0.16);
 }
 
@@ -129,7 +139,7 @@
   @keyframes bounce { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
   /* Skeleton shimmer */
-  .shimmer { position: relative; overflow: hidden; background: #eef2f2; }
+  .shimmer { position: relative; overflow: hidden; background: #F1EDE3; }
   .shimmer::after {
     content: ''; position: absolute; inset: 0;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);

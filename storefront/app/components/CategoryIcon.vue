@@ -17,7 +17,7 @@ withDefaults(
     :style="{ width: `${size}px`, height: `${size}px` }"
     decoding="async"
   />
-  <svg v-else :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg v-else :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <!-- ulekan (mangkuk ulek + pestle) -->
     <template v-if="name === 'ulekan'">
       <path d="M5 12h14a7 7 0 0 1-7 7 7 7 0 0 1-7-7z" /><path d="M4 12h16" /><path d="M15 9l4-5" />

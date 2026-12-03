@@ -1,20 +1,20 @@
 /* Design token Cap Bunga Matahari. Diimpor sebagai CSS global. */
 :root {
-  /* Warna brand — hangat: emas bunga matahari + coklat rempah */
-  --color-brand-yellow: #f5c542;
-  --color-brand-yellow-deep: #e8a317;
-  --color-brand-teal: #6b4226;
-  --color-brand-teal-dark: #4b2e1a;
-  --color-pastel-mint: #d9e3c8;
-  --color-pastel-peach: #f5d9c0;
-  --color-pastel-lilac: #ecd9c1;
+  /* Warna brand — lembut: mentega bunga matahari + hijau sage daun */
+  --color-brand-yellow: #F9EBB8;
+  --color-brand-yellow-deep: #F0D883;
+  --color-brand-teal: #3F6B4E;
+  --color-brand-teal-dark: #2F5240;
+  --color-pastel-mint: #E5EEDF;
+  --color-pastel-peach: #FAE6D4;
+  --color-pastel-lilac: #F4ECDC;
 
   /* Netral */
-  --color-bg: #f7f9fa;
+  --color-bg: #FAF7F0;
   --color-surface: #ffffff;
-  --color-text: #1e2a2b;
-  --color-text-muted: #6b7b7c;
-  --color-border: #e6ecec;
+  --color-text: #2A2925;
+  --color-text-muted: #736E64;
+  --color-border: #ECE6D9;
 
   /* Status */
   --color-success: #3ba776;
@@ -54,8 +54,8 @@
   --dur-sheet: 350ms;
 
   /* Bayangan */
-  --shadow-card: 0 2px 12px rgba(30, 42, 43, 0.07);
-  --shadow-card-hover: 0 8px 24px rgba(30, 42, 43, 0.12);
+  --shadow-card: 0 1px 2px rgba(42, 41, 37, 0.04), 0 4px 16px rgba(42, 41, 37, 0.05);
+  --shadow-card-hover: 0 2px 4px rgba(42, 41, 37, 0.04), 0 12px 28px rgba(42, 41, 37, 0.09);
   --shadow-sheet: 0 -8px 32px rgba(30, 42, 43, 0.16);
 
   /* Header & bottom nav */

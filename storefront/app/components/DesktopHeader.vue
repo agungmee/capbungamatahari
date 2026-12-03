@@ -80,7 +80,7 @@ function onSearch() {
           aria-label="Kembali"
           @click="goBack"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
         <NuxtLink to="/" class="flex shrink-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-brand-teal-dark focus-visible:outline-none rounded">
           <BrandLogo :size="60" decorative />
@@ -153,7 +153,7 @@ function onSearch() {
         <!-- Aksi kanan -->
         <div class="flex shrink-0 items-center gap-2">
           <form class="relative" role="search" @submit.prevent="onSearch">
-            <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
             <input
               v-model="query"
               type="search"
@@ -168,21 +168,21 @@ function onSearch() {
             class="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-brand-yellow-deep focus-visible:ring-2 focus-visible:ring-brand-teal-dark focus-visible:outline-none"
             aria-label="Akun saya"
           >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
           </NuxtLink>
           <NuxtLink
             to="/wishlist"
             class="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-brand-yellow-deep focus-visible:ring-2 focus-visible:ring-brand-teal-dark focus-visible:outline-none"
             aria-label="Wishlist"
           >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
           </NuxtLink>
           <NuxtLink
             to="/keranjang"
             class="relative flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-brand-yellow-deep focus-visible:ring-2 focus-visible:ring-brand-teal-dark focus-visible:outline-none"
             aria-label="Keranjang"
           >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>
             <span
               v-if="cart.itemCount > 0"
               class="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-teal px-1 text-[10px] font-700 text-white"

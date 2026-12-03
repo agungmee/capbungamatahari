@@ -104,7 +104,7 @@ function applyPrice(p: { min: string; max: string }) {
     </div>
 
     <label class="mb-5 flex items-center gap-2 text-[13px] font-600 text-ink">
-      <input v-model="draft.in_stock" true-value="1" false-value="" type="checkbox" class="h-5 w-5 accent-[#6B4226]" />
+      <input v-model="draft.in_stock" true-value="1" false-value="" type="checkbox" class="h-5 w-5 accent-[#3F6B4E]" />
       Hanya tampilkan yang tersedia
     </label>
 

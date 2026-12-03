@@ -140,7 +140,7 @@ const sortLabel = computed(() => SORT_OPTIONS.find((s) => s.key === filters.sort
 
     <div class="sticky top-14 z-30 mt-2 flex items-center justify-between border-b border-line bg-bg px-3 py-2">
       <button class="tap flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-[13px] font-600 text-ink shadow-card" @click="filterOpen = true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         Filter &amp; Urutkan
         <span v-if="activeFilterCount" class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-teal text-[10px] text-white">{{ activeFilterCount }}</span>
       </button>

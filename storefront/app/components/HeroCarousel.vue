@@ -45,7 +45,7 @@ const slideStyle = computed(() => ({
 <template>
   <section
     v-if="banners.length"
-    class="relative mx-3 overflow-hidden rounded-lg lg:hidden"
+    class="relative mx-3 overflow-hidden rounded-2xl bg-surface shadow-card lg:hidden"
     @touchstart.passive="onTouch"
     @mousedown="onTouch"
   >
@@ -55,17 +55,19 @@ const slideStyle = computed(() => ({
         :key="b.id"
         :to="b.link || '/'"
         class="relative block w-full shrink-0 bg-surface"
-        style="aspect-ratio: 16 / 9"
+        style="aspect-ratio: 2 / 1"
         :aria-label="b.title"
       >
         <!-- Tidak ada teks overlay: isi promo tertulis DI DALAM gambarnya.
-             object-contain: seluruh gambar tampil utuh, tidak dipotong. -->
+             Bingkai 2:1 (lebih pendek dari gambar 16:9) dengan object-cover:
+             gambar 16:9 terpotong ±5% atas & bawah — letakkan teks/logo
+             banner di area tengah 90% tinggi gambar. -->
         <img
           :src="b.image"
           :alt="b.title"
-          class="h-full w-full object-contain"
+          class="h-full w-full object-cover"
           width="800"
-          height="450"
+          height="400"
           loading="eager"
           decoding="async"
         />
@@ -76,7 +78,7 @@ const slideStyle = computed(() => ({
         v-for="(b, i) in banners"
         :key="b.id"
         class="h-1.5 rounded-full transition-all duration-300"
-        :class="i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/60'"
+        :class="i === index ? 'w-5 bg-white' : 'w-1.5 bg-white/60'"
         :aria-label="`Banner ${i + 1}`"
         @click="goTo(i)"
       />

@@ -103,34 +103,63 @@ onBeforeUnmount(() => {
 });
 
 const categories = computed(() => home.value?.categories ?? []);
-const categoryLink = (slug: string) => `/kategori/${slug}`;
+
+// Kartu promo: tampil di samping banner (desktop) & berdampingan (mobile).
+const PROMOS = [
+  {
+    eyebrow: 'Baru',
+    title: 'Bumbu Instant Baru',
+    description: 'Praktis tinggal masak — rasa rumahan tanpa menumis bumbu dari nol.',
+    ctaLabel: 'Belanja Bumbu',
+    to: '/kategori/bumbu-masak-instant',
+    tone: 'mint' as const,
+    icon: 'leaf' as const,
+  },
+  {
+    eyebrow: 'Promo',
+    title: 'Promo Spesial',
+    description: 'Diskon hingga 30% untuk minyak goreng dan saus pilihan.',
+    ctaLabel: 'Lihat Promo',
+    to: '/cari?sort=diskon',
+    tone: 'peach' as const,
+    icon: 'tag' as const,
+  },
+];
 </script>
 
 <template>
-  <div class="pb-24 lg:pb-10">
-    <!-- Heading utama halaman: teks banner kini menempel di dalam gambar,
-         jadi H1 dipertahankan tersembunyi agar struktur heading & SEO tetap utuh. -->
+  <div class="pb-24 lg:pb-12">
+    <!-- Heading utama halaman: teks banner menempel di dalam gambar, jadi H1
+         dipertahankan tersembunyi agar struktur heading & SEO tetap utuh. -->
     <h1 class="sr-only">Cap Bunga Matahari — Saus, Minyak &amp; Bumbu Instant untuk Dapur</h1>
 
     <AppHeader />
 
-    <div v-if="loading" class="mt-3 space-y-4">
-      <div class="shimmer mx-3 h-40 rounded-lg lg:mx-0 lg:h-[480px] lg:rounded-3xl" />
+    <div v-if="loading" class="mt-3 space-y-4 lg:mt-6">
+      <div class="shimmer mx-3 aspect-[2/1] rounded-2xl lg:mx-0 lg:aspect-auto lg:h-[390px] lg:rounded-3xl" />
       <SkeletonProduct :count="4" />
     </div>
 
     <template v-else-if="home">
-      <!-- Hero: carousel mobile, dua kolom desktop -->
+      <!-- Hero: banner pendek (2:1) + dua kartu promo di sisi kanan (desktop) -->
       <HeroCarousel class="mt-3" :banners="home.banners" />
-      <DesktopHero class="mt-6" :banners="home.banners" />
+      <section class="mt-6 hidden grid-cols-12 gap-5 lg:grid">
+        <DesktopHero class="col-span-8" :banners="home.banners" />
+        <div class="col-span-4 grid grid-rows-2 gap-5">
+          <PromoTile v-for="p in PROMOS" :key="p.title" v-bind="p" />
+        </div>
+      </section>
 
       <!-- Kategori -->
-      <section class="mt-5 lg:mt-12">
-        <div class="mb-3 flex items-center justify-between px-3 lg:mb-6 lg:px-0">
-          <h2 class="heading-font text-[16px] font-700 text-ink lg:text-2xl">Kategori</h2>
-          <NuxtLink to="/kategori" class="flex items-center gap-1 text-[13px] font-600 text-brand-teal focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none rounded lg:text-[15px]">
+      <section class="mt-6 lg:mt-14">
+        <div class="mb-3 flex items-end justify-between px-3 lg:mb-5 lg:px-0">
+          <div>
+            <h2 class="heading-font text-[17px] font-600 tracking-tight text-ink lg:text-[26px]">Belanja per Kategori</h2>
+            <p class="mt-0.5 hidden text-[14px] text-muted-strong lg:block">Saus, minyak, cuka, dan bumbu instant untuk dapur harian.</p>
+          </div>
+          <NuxtLink to="/kategori" class="see-all">
             Lihat semua
-            <svg class="hidden lg:inline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </NuxtLink>
         </div>
         <CategoryCircles :categories="categories" />
@@ -139,40 +168,57 @@ const categoryLink = (slug: string) => `/kategori/${slug}`;
       <!-- Flash sale: hanya tampil bila ada campaign berjalan -->
       <FlashSaleSection
         v-if="flash && flash.items.length"
-        class="mt-5 lg:mt-12"
+        class="mt-6 lg:mt-14"
         :campaign="flash.campaign"
         :items="flash.items"
       />
 
-      <!-- Produk Terpopuler -->
-      <section class="mt-5 lg:mt-12">
-        <div class="mb-3 flex items-center justify-between px-3 lg:mb-6 lg:px-0">
-          <h2 class="heading-font text-[16px] font-700 text-ink lg:text-2xl">Produk Terpopuler</h2>
-          <NuxtLink to="/cari?sort=terpopuler" class="flex items-center gap-1 text-[13px] font-600 text-brand-teal focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none rounded lg:text-[15px]">
+      <!-- Produk Terpopuler — kartu berukuran sama dengan grid Semua Produk -->
+      <section class="mt-7 lg:mt-14">
+        <div class="mb-3 flex items-end justify-between px-3 lg:mb-5 lg:px-0">
+          <div>
+            <h2 class="heading-font text-[17px] font-600 tracking-tight text-ink lg:text-[26px]">Produk Terpopuler</h2>
+            <p class="mt-0.5 hidden text-[14px] text-muted-strong lg:block">Pilihan favorit pelanggan Cap Bunga Matahari.</p>
+          </div>
+          <NuxtLink to="/cari?sort=terpopuler" class="see-all">
             Lihat semua
-            <svg class="hidden lg:inline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </NuxtLink>
         </div>
-        <!-- Mobile: scroll horizontal -->
-        <div class="no-scrollbar flex gap-3 overflow-x-auto px-3 pb-1 lg:hidden">
-          <div v-for="(p, i) in home.popular_products.slice(0, 8)" :key="p.id" class="w-[45%] max-w-[170px] shrink-0">
+        <!-- Mobile: scroll horizontal, lebar kartu = lebar kolom grid 2 kolom -->
+        <div class="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 pb-1 lg:hidden">
+          <div v-for="(p, i) in home.popular_products.slice(0, 8)" :key="p.id" class="w-[calc(50%-6px)] shrink-0 snap-start">
             <ProductCard :product="p" :index="i" />
           </div>
         </div>
-        <!-- Desktop: grid 4 kolom (8 produk = 2 baris penuh) -->
-        <div class="hidden gap-6 lg:grid lg:grid-cols-4">
-          <ProductCard v-for="(p, i) in home.popular_products.slice(0, 8)" :key="p.id" :product="p" :index="i" />
+        <!-- Desktop: satu baris penuh, kolom sama dengan ProductGrid (4 di lg, 5 di xl) -->
+        <div class="hidden gap-5 lg:grid lg:grid-cols-4 xl:grid-cols-5">
+          <ProductCard
+            v-for="(p, i) in home.popular_products.slice(0, 5)"
+            :key="p.id"
+            :product="p"
+            :index="i"
+            :class="i === 4 ? 'xl:flex lg:max-xl:hidden' : ''"
+          />
         </div>
+      </section>
+
+      <!-- Promo (mobile): dua kartu berdampingan -->
+      <section class="mt-7 grid grid-cols-2 gap-3 px-3 lg:hidden">
+        <PromoTile v-for="p in PROMOS" :key="p.title" v-bind="p" />
       </section>
 
       <!-- Semua Produk: infinite scroll — muat terus saat di-scroll sampai
            habis, baru section berikutnya & footer terjangkau. -->
-      <section class="mt-6 lg:mt-12">
-        <div class="mb-3 flex items-center justify-between px-3 lg:mb-6 lg:px-0">
-          <h2 class="heading-font text-[16px] font-700 text-ink lg:text-2xl">Semua Produk</h2>
-          <NuxtLink to="/cari" class="flex items-center gap-1 text-[13px] font-600 text-brand-teal focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none rounded lg:text-[15px]">
+      <section class="mt-7 lg:mt-14">
+        <div class="mb-3 flex items-end justify-between px-3 lg:mb-5 lg:px-0">
+          <div>
+            <h2 class="heading-font text-[17px] font-600 tracking-tight text-ink lg:text-[26px]">Semua Produk</h2>
+            <p class="mt-0.5 hidden text-[14px] text-muted-strong lg:block">Kemasan eceran hingga paket grosir per karton.</p>
+          </div>
+          <NuxtLink to="/cari" class="see-all">
             Lihat semua
-            <svg class="hidden lg:inline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </NuxtLink>
         </div>
         <ProductGrid :products="allProducts" :cols="2" />
@@ -181,57 +227,15 @@ const categoryLink = (slug: string) => `/kategori/${slug}`;
         <p v-if="loadingMore" class="py-4 text-center text-[13px] text-muted">Memuat produk…</p>
       </section>
 
-      <!-- Belanja per kategori -->
-      <section class="mt-6 lg:mt-12">
-        <h2 class="heading-font mb-3 px-3 text-[16px] font-700 text-ink lg:mb-6 lg:px-0 lg:text-2xl">Belanja per Kategori</h2>
-        <div class="no-scrollbar flex gap-2 overflow-x-auto px-3 lg:flex-wrap lg:px-0">
-          <NuxtLink
-            v-for="a in categories"
-            :key="a.slug"
-            :to="categoryLink(a.slug)"
-            class="tap shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-600 text-ink shadow-card focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none lg:px-5 lg:text-[14px] lg:transition lg:duration-200 lg:hover:border-brand-teal lg:hover:text-brand-teal"
-          >{{ a.name }}</NuxtLink>
-        </div>
-      </section>
-
-      <!-- Promo: kartu tunggal mobile, dua kolom desktop -->
-      <section class="mt-6 px-3 lg:hidden">
-        <NuxtLink to="/cari?sort=diskon" class="relative block overflow-hidden rounded-lg">
-          <div class="flex items-center justify-between bg-pastel-peach px-5 py-5">
-            <div>
-              <p class="heading-font text-[17px] font-700 text-ink">Promo Spesial</p>
-              <p class="text-[13px] text-ink/70">Diskon hingga 30% untuk minyak dan saus terpilih</p>
-            </div>
-            <span class="rounded-full bg-brand-teal px-4 py-2 text-[13px] font-700 text-white">Belanja</span>
-          </div>
-        </NuxtLink>
-      </section>
-      <section class="mt-12 hidden grid-cols-2 gap-6 lg:grid">
-        <PromoBanner
-          tone="mint"
-          title="Bumbu Instant Baru"
-          description="Praktis tinggal masak — rasa rumahan tanpa menumis bumbu dari nol."
-          cta-label="Belanja Bumbu"
-          to="/kategori/bumbu-masak-instant"
-        />
-        <PromoBanner
-          tone="peach"
-          title="Promo Spesial"
-          description="Diskon hingga 30% untuk minyak goreng dan saus pilihan."
-          cta-label="Lihat Promo"
-          to="/cari?sort=diskon"
-        />
-      </section>
-
-      <!-- Keunggulan: 3 kolom mobile, 4 kolom desktop -->
-      <TrustBlock class="mt-6 lg:hidden" />
-      <TrustBar class="mt-12" />
+      <!-- Keunggulan: 2 kartu mobile, 3 kolom desktop -->
+      <TrustBlock class="mt-8 lg:hidden" />
+      <TrustBar class="mt-14" />
 
       <!-- Testimoni (desktop) -->
       <section class="mt-16 hidden lg:block" aria-label="Testimoni pelanggan">
-        <h2 class="heading-font text-2xl font-700 text-ink">Kata Para Ibu</h2>
-        <p class="mt-1 text-[14px] text-muted-strong">Cerita dari pelanggan yang memasak bersama Cap Bunga Matahari.</p>
-        <div class="mt-6 grid grid-cols-3 gap-6">
+        <h2 class="heading-font text-[26px] font-600 tracking-tight text-ink">Kata Para Ibu</h2>
+        <p class="mt-0.5 text-[14px] text-muted-strong">Cerita dari pelanggan yang memasak bersama Cap Bunga Matahari.</p>
+        <div class="mt-5 grid grid-cols-3 gap-5">
           <TestimonialCard
             v-for="t in TESTIMONIALS"
             :key="t.name"
@@ -242,7 +246,7 @@ const categoryLink = (slug: string) => `/kategori/${slug}`;
         </div>
       </section>
 
-      <AppFooter class="mt-6 lg:hidden" />
+      <AppFooter class="mt-8 lg:hidden" />
     </template>
 
     <div v-else class="px-4 py-10 text-center text-[14px] text-muted">
@@ -252,3 +256,24 @@ const categoryLink = (slug: string) => `/kategori/${slug}`;
     <span class="hidden">{{ config.public.apiBase }}</span>
   </div>
 </template>
+
+<style scoped>
+.see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-brand-teal-dark);
+  background: var(--color-pastel-mint);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.see-all:hover { background: var(--color-brand-teal); color: #fff; }
+.see-all:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-brand-teal); }
+@media (min-width: 1024px) {
+  .see-all { font-size: 14px; padding: 8px 16px; }
+}
+</style>

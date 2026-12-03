@@ -49,7 +49,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#F5C542' },
+        { name: 'theme-color', content: '#F9EBB8' },
       ],
       link: [
         // Ikon tab disediakan layout default (favicon dari pengaturan admin,

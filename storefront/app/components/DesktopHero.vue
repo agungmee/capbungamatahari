@@ -2,8 +2,9 @@
 import type { Banner } from '@cbm/shared';
 
 /**
- * Hero desktop (lg ke atas): dua kolom — teks di kiri, gambar banner di kanan
- * (rounded-3xl). Memakai logika carousel & data banner yang sama dengan
+ * Carousel banner desktop (lg ke atas) — bingkai 2:1 yang lebih pendek dari
+ * gambar 16:9 (object-cover memotong ±5% atas & bawah). Di beranda diletakkan
+ * dalam grid bersama dua kartu promo di sisi kanan. Memakai logika carousel & data banner yang sama dengan
  * HeroCarousel mobile; otomatis berhenti saat prefers-reduced-motion.
  */
 const props = defineProps<{ banners: Banner[] }>();
@@ -55,27 +56,27 @@ onBeforeUnmount(stop);
 <template>
   <section
     v-if="banners.length"
-    class="hidden lg:block"
+    class="hidden h-full lg:block"
     aria-label="Banner utama"
     @mouseenter="paused = true"
     @mouseleave="paused = false"
   >
-    <div class="relative overflow-hidden rounded-3xl">
+    <div class="relative h-full overflow-hidden rounded-3xl bg-surface shadow-card">
       <!-- Lapisan gambar: seluruh lebar, bergeser per slide -->
       <div class="flex" :style="slideStyle">
         <div
           v-for="b in banners"
           :key="b.id"
           class="w-full shrink-0 bg-surface"
-          style="aspect-ratio: 16 / 9"
+          style="aspect-ratio: 2 / 1"
         >
-          <!-- object-contain: seluruh gambar tampil utuh, tidak dipotong. -->
+          <!-- object-cover di bingkai 2:1: teks banner di tengah tetap utuh. -->
           <img
             :src="b.image"
             :alt="b.title"
-            class="h-full w-full object-contain"
+            class="h-full w-full object-cover"
             width="1280"
-            height="720"
+            height="640"
             loading="eager"
             decoding="async"
           />

@@ -64,7 +64,7 @@ const emptyDesc = computed(() => `Tidak ada hasil untuk \u201C${query.value}\u20
     <header class="sticky top-0 z-40 bg-brand-yellow pt-safe">
       <div class="flex h-14 items-center gap-2 px-3">
         <NuxtLink to="/" class="tap flex h-10 w-10 items-center justify-center rounded-full" aria-label="Kembali">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </NuxtLink>
         <div class="flex-1">
           <SearchBar v-model="query" autofocus />

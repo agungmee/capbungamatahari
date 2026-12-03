@@ -12,7 +12,7 @@ const emit = defineEmits<{ 'update:modelValue': [string]; submit: [string] }>();
     role="search"
     @submit.prevent="emit('submit', modelValue)"
   >
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>
     <input
       :value="modelValue"
       :autofocus="autofocus"
@@ -37,7 +37,7 @@ const emit = defineEmits<{ 'update:modelValue': [string]; submit: [string] }>();
       aria-label="Bersihkan"
       @click="emit('update:modelValue', '')"
     >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
     </button>
   </form>
 </template>

@@ -17,7 +17,7 @@ const adding = ref(false);
 const variants = computed(() => (detail.value?.variants ?? []) as ProductDetail['variants']);
 const colors = computed(() => {
   const set = new Map<string, string>();
-  for (const v of variants.value) set.set(v.color, props.product.colors.find((c) => c.name === v.color)?.hex ?? '#ECD9C1');
+  for (const v of variants.value) set.set(v.color, props.product.colors.find((c) => c.name === v.color)?.hex ?? '#F4ECDC');
   return [...set.entries()].map(([name, hex]) => ({ name, hex }));
 });
 const sizesForColor = computed(() =>

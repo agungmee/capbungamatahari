@@ -25,7 +25,7 @@ function close() {
         <div v-if="title" class="flex items-center justify-between px-4 pb-3">
           <h2 class="heading-font text-[17px] font-700 text-ink">{{ title }}</h2>
           <button class="tap -mr-1 flex h-8 w-8 items-center justify-center rounded-full bg-line" aria-label="Tutup" @click="close">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
           </button>
         </div>
         <div class="max-h-[calc(85dvh-70px)] overflow-y-auto px-4 pb-4">

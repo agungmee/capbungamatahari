@@ -32,7 +32,7 @@ onMounted(async () => {
         :to="`/kategori/${c.slug}`"
         class="tap hover-lift flex flex-col items-center gap-2 rounded-md bg-surface p-4 shadow-card"
       >
-        <span class="flex h-16 w-16 items-center justify-center rounded-full" :style="{ backgroundColor: c.color || '#D9E3C8' }">
+        <span class="flex h-16 w-16 items-center justify-center rounded-full" :style="{ backgroundColor: c.color || '#E5EEDF' }">
           <CategoryIcon :name="c.icon" :size="30" :image="c.icon_image" />
         </span>
         <span class="text-center text-[13px] font-600 text-ink">{{ c.name }}</span>

@@ -61,10 +61,10 @@ function logout() {
       <div class="grid grid-cols-2 gap-3 px-3">
         <NuxtLink v-for="s in shortcuts" :key="s.to" :to="s.to" class="tap flex items-center gap-3 rounded-md bg-surface p-3 shadow-card">
           <span class="flex h-10 w-10 items-center justify-center rounded-full bg-pastel-mint/40">
-            <svg v-if="s.icon === 'map'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4226" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-            <svg v-else-if="s.icon === 'heart'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4226" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
-            <svg v-else-if="s.icon === 'box'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4226" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
-            <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4226" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 14l4-4 4 4 5-6" /></svg>
+            <svg v-if="s.icon === 'map'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F6B4E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+            <svg v-else-if="s.icon === 'heart'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F6B4E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+            <svg v-else-if="s.icon === 'box'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F6B4E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
+            <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F6B4E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 14l4-4 4 4 5-6" /></svg>
           </span>
           <span class="text-[13px] font-600 text-ink">{{ s.label }}</span>
           <span v-if="s.to === '/wishlist'" class="ml-auto text-[12px] text-muted">{{ wishCount }}</span>
@@ -81,7 +81,7 @@ function logout() {
           <li v-for="o in recentOrders" :key="o.id">
             <NuxtLink :to="`/pesanan/${o.order_number}`" class="flex items-center justify-between py-2.5">
               <span class="text-[12px] text-muted">{{ o.order_number }}<br />{{ ORDER_STATUS_LABELS[o.status] }}</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
             </NuxtLink>
           </li>
         </ul>

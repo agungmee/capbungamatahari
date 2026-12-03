@@ -433,7 +433,7 @@ const steps = [
               :class="selectedAddress?.id === a.id || (a.id == null && selectedAddress === a) ? 'border-brand-teal bg-brand-teal/5' : 'border-line'"
             >
               <label class="flex items-start gap-2 p-2.5">
-                <input type="radio" :checked="selectedAddress?.id === a.id || (a.id == null && selectedAddress === a)" class="mt-0.5 accent-[#6B4226]" @change="chooseAddress(a)" />
+                <input type="radio" :checked="selectedAddress?.id === a.id || (a.id == null && selectedAddress === a)" class="mt-0.5 accent-[#3F6B4E]" @change="chooseAddress(a)" />
                 <span class="text-[13px]">
                   <span class="font-600 text-ink">{{ a.recipient }}</span> · {{ a.phone }}<br />
                   <span class="text-muted">{{ a.detail }}, {{ a.district }}, {{ a.city }}, {{ a.province }} {{ a.postal_code }}</span>

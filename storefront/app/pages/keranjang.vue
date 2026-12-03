@@ -90,7 +90,7 @@ function goToCheckout() {
       >
         <input
           type="checkbox"
-          class="h-5 w-5 accent-[#6B4226]"
+          class="h-5 w-5 accent-[#3F6B4E]"
           :checked="pilihSemua"
           @change="cart.setAllSelected(($event.target as HTMLInputElement).checked)"
         />
@@ -102,7 +102,7 @@ function goToCheckout() {
         <li v-for="item in items" :key="item.id" class="flex gap-3 rounded-md bg-surface p-3 shadow-card">
           <input
             type="checkbox"
-            class="mt-2 h-5 w-5 shrink-0 accent-[#6B4226]"
+            class="mt-2 h-5 w-5 shrink-0 accent-[#3F6B4E]"
             :checked="cart.isItemSelected(item.id)"
             :aria-label="`Pilih ${item.product.name}`"
             @change="cart.toggleSelect(item.id)"
@@ -114,7 +114,7 @@ function goToCheckout() {
             <div class="flex items-start justify-between gap-2">
               <p class="line-clamp-2 text-[13px] font-600 text-ink">{{ item.product.name }}</p>
               <button class="tap shrink-0" :aria-label="'Hapus'" @click="cart.remove(item.id)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
               </button>
             </div>
             <p class="mt-0.5 text-[12px] text-muted">{{ item.variant.color }} · {{ item.variant.size }}</p>
@@ -135,11 +135,11 @@ function goToCheckout() {
       <div class="px-3">
         <button class="tap flex w-full items-center justify-between rounded-md bg-surface p-3 shadow-card" @click="voucherSheet = true">
           <span class="flex items-center gap-2 text-[13px] font-600 text-ink">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B4226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3F6B4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></svg>
             Gunakan Voucher Promo
           </span>
           <span v-if="appliedVoucher" class="text-[12px] font-600 text-brand-teal">−{{ formatRupiah(appliedVoucher.discount) }}</span>
-          <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7B7C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+          <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#736E64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
         </button>
       </div>
 
