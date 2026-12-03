@@ -1,0 +1,166 @@
+@import 'tailwindcss';
+
+/* Design token -> Tailwind theme. Semua warna/radius/spasi/font dari token. */
+@theme {
+  --color-brand-yellow: #f5c542;
+  --color-brand-yellow-deep: #e8a317;
+  --color-brand-teal: #6b4226;
+  --color-brand-teal-dark: #4b2e1a;
+  --color-pastel-mint: #d9e3c8;
+  --color-pastel-peach: #f5d9c0;
+  --color-pastel-lilac: #ecd9c1;
+
+  --color-bg: #f7f9fa;
+  --color-surface: #ffffff;
+  --color-ink: #1e2a2b;
+  --color-muted: #6b7b7c;
+  /* Versi lebih gelap dari muted — dipakai teks kecil di desktop agar
+     lolos WCAG AA (4.5:1) di atas putih; mobile tetap memakai --color-muted. */
+  --color-muted-strong: #556465;
+  --color-line: #e6ecec;
+
+  --color-success: #3ba776;
+  --color-danger: #e2574c;
+  /* Merah lebih gelap untuk badge berlatar penuh (teks putih) agar kontras
+     lolos WCAG AA 4.5:1; dipakai di desktop lewat prefix lg:. */
+  --color-danger-dark: #c13b31;
+  --color-warning: #e8a13a;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --font-heading: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 2px 12px rgba(30, 42, 43, 0.07);
+  --shadow-card-hover: 0 8px 24px rgba(30, 42, 43, 0.12);
+  --shadow-sheet: 0 -8px 32px rgba(30, 42, 43, 0.16);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-ink font-body;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+  }
+  h1, h2, h3, h4, h5 {
+    @apply font-heading text-ink;
+    margin: 0;
+  }
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+  input, select, textarea {
+    font-size: 16px; /* cegah zoom otomatis iOS (PRD §7.2) */
+  }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+}
+
+/* util */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.heading-font { font-family: var(--font-heading); }
+
+/* safe area */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.h-safe-nav { height: calc(64px + env(safe-area-inset-bottom)); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Offset bar bawah (PRD §7.3): bottom nav selalu hadir di setiap halaman
+   mobile, sehingga sticky bar aksi (produk/keranjang/checkout) harus duduk
+   DI ATAS-nya lewat --bottom-bar-h, bukan menumpuk di bottom-0. Di desktop
+   nav tersembunyi -> nilainya 0 dan semua bar kembali ke dasar. */
+:root {
+  --bottom-bar-h: calc(64px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  :root { --bottom-bar-h: 0px; }
+}
+
+/* ============ Animations (PRD §8) — semua transform/opacity ============ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Route transition: fade + slide 12px, 300ms */
+  .page-enter-active { transition: opacity 300ms var(--ease-out-soft, cubic-bezier(0.22,1,0.36,1)), transform 300ms var(--ease-out-soft, cubic-bezier(0.22,1,0.36,1)); }
+  .page-leave-active { transition: opacity 200ms ease-in, transform 200ms ease-in; }
+  .page-enter-from { opacity: 0; transform: translateY(12px); }
+  .page-leave-to { opacity: 0; transform: translateY(8px); }
+
+  /* Bottom sheet spring up */
+  .sheet-enter-active { transition: transform 350ms cubic-bezier(0.22,1,0.36,1); }
+  .sheet-leave-active { transition: transform 280ms ease-in; }
+  .sheet-enter-from, .sheet-leave-to { transform: translateY(100%); }
+
+  .backdrop-enter-active { transition: opacity 350ms ease, backdrop-filter 350ms ease; }
+  .backdrop-leave-active { transition: opacity 250ms ease; }
+  .backdrop-enter-from, .backdrop-leave-to { opacity: 0; }
+
+  /* Toast slide up */
+  .toast-enter-active { transition: transform 250ms var(--ease-out-soft, cubic-bezier(0.22,1,0.36,1)), opacity 250ms ease; }
+  .toast-leave-active { transition: transform 200ms ease-in, opacity 200ms ease-in; }
+  .toast-enter-from, .toast-toast { opacity: 0; }
+  .toast-enter-from { transform: translateY(16px); }
+  .toast-leave-to { opacity: 0; transform: translateY(8px); }
+
+  /* Fade list / view */
+  .fade-enter-active, .fade-leave-active { transition: opacity 250ms ease; }
+  .fade-enter-from, .fade-leave-to { opacity: 0; }
+
+  /* Tap scale */
+  .tap { transition: transform 120ms ease; }
+  .tap:active { transform: scale(0.97); }
+
+  /* Stagger reveal */
+  .reveal { opacity: 0; transform: translateY(8px); animation: reveal 350ms var(--ease-out-soft, cubic-bezier(0.22,1,0.36,1)) forwards; }
+  @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+
+  /* Wishlist pop */
+  .pop { animation: pop 300ms cubic-bezier(0.22,1,0.36,1); }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+  /* Cart badge bounce */
+  .bounce { animation: bounce 400ms cubic-bezier(0.22,1,0.36,1); }
+  @keyframes bounce { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+  /* Skeleton shimmer */
+  .shimmer { position: relative; overflow: hidden; background: #eef2f2; }
+  .shimmer::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+    transform: translateX(-100%); animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+  /* Shake (form error & size-not-chosen) */
+  .shake { animation: shake 300ms ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  /* Carousel dot / slide handled by transform in component */
+  .hover-lift { transition: transform 220ms var(--ease-out-soft, cubic-bezier(0.22,1,0.36,1)), box-shadow 220ms ease; }
+  @media (hover: hover) {
+    .hover-lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-card-hover); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .page-enter-from, .page-leave-to { opacity: 0; }
+  .shimmer::after { display: none; }
+  .reveal { opacity: 1; transform: none; }
+}

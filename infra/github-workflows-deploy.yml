@@ -1,0 +1,57 @@
+# CI/CD — build & deploy Cap Bunga Matahari ke server produksi.
+# Secrets yang dibutuhkan di GitHub: SSH_HOST, SSH_USER, SSH_KEY, .env produksi (via rsync/env file).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            storefront/package-lock.json
+            admin/package-lock.json
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, zip, intl, bcmath
+
+      - name: Build storefront
+        run: npm ci && npm run build --prefix storefront
+
+      - name: Build admin
+        run: npm ci && npm run build --prefix admin
+
+      - name: Backend tests
+        working-directory: backend
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp -n .env.example .env || true
+          php artisan key:generate
+          php artisan test
+
+      - name: Deploy over SSH
+        if: github.ref == 'refs/heads/main'
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            cd /srv/capbungamatahari
+            git pull --ff-only
+            composer install --no-dev --optimize-autoloader
+            php artisan migrate --force
+            php artisan optimize
+            docker compose -f infra/docker-compose.yml up -d --build storefront admin

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="445" height="416" viewBox="0 0 445 416" role="img" aria-label="Cap Bunga Matahari">
+  <defs>
+    <ellipse id="pA" cx="222.5" cy="116" rx="30" ry="78" fill="#E8A317"/>
+    <ellipse id="pB" cx="222.5" cy="132" rx="25" ry="64" fill="#F5C542"/>
+  </defs>
+  <g>
+    <use href="#pA" transform="rotate(0 222.5 208)"/>
+    <use href="#pA" transform="rotate(30 222.5 208)"/>
+    <use href="#pA" transform="rotate(60 222.5 208)"/>
+    <use href="#pA" transform="rotate(90 222.5 208)"/>
+    <use href="#pA" transform="rotate(120 222.5 208)"/>
+    <use href="#pA" transform="rotate(150 222.5 208)"/>
+    <use href="#pA" transform="rotate(180 222.5 208)"/>
+    <use href="#pA" transform="rotate(210 222.5 208)"/>
+    <use href="#pA" transform="rotate(240 222.5 208)"/>
+    <use href="#pA" transform="rotate(270 222.5 208)"/>
+    <use href="#pA" transform="rotate(300 222.5 208)"/>
+    <use href="#pA" transform="rotate(330 222.5 208)"/>
+  </g>
+  <g>
+    <use href="#pB" transform="rotate(15 222.5 208)"/>
+    <use href="#pB" transform="rotate(45 222.5 208)"/>
+    <use href="#pB" transform="rotate(75 222.5 208)"/>
+    <use href="#pB" transform="rotate(105 222.5 208)"/>
+    <use href="#pB" transform="rotate(135 222.5 208)"/>
+    <use href="#pB" transform="rotate(165 222.5 208)"/>
+    <use href="#pB" transform="rotate(195 222.5 208)"/>
+    <use href="#pB" transform="rotate(225 222.5 208)"/>
+    <use href="#pB" transform="rotate(255 222.5 208)"/>
+    <use href="#pB" transform="rotate(285 222.5 208)"/>
+    <use href="#pB" transform="rotate(315 222.5 208)"/>
+    <use href="#pB" transform="rotate(345 222.5 208)"/>
+  </g>
+  <circle cx="222.5" cy="208" r="72" fill="#6B4226"/>
+  <circle cx="222.5" cy="208" r="50" fill="#4B2E1A"/>
+  <g fill="#8A5A33">
+    <circle cx="222.5" cy="186" r="6"/>
+    <circle cx="203" cy="200" r="6"/>
+    <circle cx="242" cy="200" r="6"/>
+    <circle cx="210" cy="224" r="6"/>
+    <circle cx="235" cy="224" r="6"/>
+  </g>
+</svg>

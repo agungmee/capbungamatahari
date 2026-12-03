@@ -1,0 +1,44 @@
+# Storefront SSR (Nuxt) + reverse proxy ke API
+server {
+    listen 80;
+    server_name capbungamatahari.com www.capbungamatahari.com;
+
+    client_max_body_size 20m;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Aset build Nuxt (_nuxt) — immutable + versioned
+    location /_nuxt/ {
+        proxy_pass http://storefront:3000;
+        proxy_set_header Host $host;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # API: proxy langsung ke backend (satu origin, aman untuk cookie)
+    location /api/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Gambar storage dari API
+    location /storage/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location / {
+        proxy_pass http://storefront:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

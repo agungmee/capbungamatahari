@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.nuxt/
+.output/
+vendor/
+.env
+.env.local
+*.log
+.DS_Store
+backend/storage/app/public/products/*
+backend/storage/app/public/banners/*
+!backend/storage/app/public/products/.gitkeep
+!backend/storage/app/public/banners/.gitkeep

@@ -1,0 +1,10 @@
+{
+  "name": "capbungamatahari",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:storefront": "npm run dev --prefix storefront",
+    "dev:admin": "npm run dev --prefix admin",
+    "build": "npm run build --prefix storefront && npm run build --prefix admin"
+  }
+}

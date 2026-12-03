@@ -1,0 +1,64 @@
+/* Design token Cap Bunga Matahari. Diimpor sebagai CSS global. */
+:root {
+  /* Warna brand — hangat: emas bunga matahari + coklat rempah */
+  --color-brand-yellow: #f5c542;
+  --color-brand-yellow-deep: #e8a317;
+  --color-brand-teal: #6b4226;
+  --color-brand-teal-dark: #4b2e1a;
+  --color-pastel-mint: #d9e3c8;
+  --color-pastel-peach: #f5d9c0;
+  --color-pastel-lilac: #ecd9c1;
+
+  /* Netral */
+  --color-bg: #f7f9fa;
+  --color-surface: #ffffff;
+  --color-text: #1e2a2b;
+  --color-text-muted: #6b7b7c;
+  --color-border: #e6ecec;
+
+  /* Status */
+  --color-success: #3ba776;
+  --color-danger: #e2574c;
+  --color-warning: #e8a13a;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+
+  /* Spasi (kelipatan 4) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Tipografi */
+  --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-title: 20px;
+  --text-title-lg: 22px;
+
+  /* Easing & durasi (PRD §8) */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-page: 300ms;
+  --dur-sheet: 350ms;
+
+  /* Bayangan */
+  --shadow-card: 0 2px 12px rgba(30, 42, 43, 0.07);
+  --shadow-card-hover: 0 8px 24px rgba(30, 42, 43, 0.12);
+  --shadow-sheet: 0 -8px 32px rgba(30, 42, 43, 0.16);
+
+  /* Header & bottom nav */
+  --header-h: 56px;
+  --bottomnav-h: 64px;
+}

@@ -1,0 +1,71 @@
+# Infra Cap Bunga Matahari — konfigurasi deploy.
+#
+# Local dev TIDAK memakai file ini (lihat README: php artisan serve + nuxt dev + vite dev).
+# File ini disiapkan untuk produksi/staging: Docker + Nginx + PostgreSQL + Redis.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cbm
+      POSTGRES_USER: cbm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi di .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbm -d cbm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.php
+    env_file: ../backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    # Opsional (PRD §5.1): Laravel Octane FrankenPHP
+    # command: ["php", "octane:serve", "--server=frankenphp", "--host=0.0.0.0", "--port=8000"]
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+
+  storefront:
+    build:
+      context: ../storefront
+    environment:
+      NUXT_PUBLIC_API_BASE: https://capbungamatahari.com/api/v1
+      PORT: "3000"
+    command: ["node", ".output/server/index.mjs"]
+
+  admin:
+    build:
+      context: ../admin
+    environment:
+      PORT: "5173"
+    command: ["sh", "-c", "npm run preview -- --host 0.0.0.0 --port 5173"]
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - storefront
+      - admin
+
+volumes:
+  pgdata:
+  redisdata:

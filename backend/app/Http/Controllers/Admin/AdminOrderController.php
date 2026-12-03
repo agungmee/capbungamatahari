@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Concerns\RespondsJson;
+use App\Http\Resources\OrderResource;
+use App\Models\Order;
+use App\Models\Shipment;
+use App\Services\BiteshipBooking;
+use App\Services\OrderService;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+
+class AdminOrderController extends Controller
+{
+    use RespondsJson;
+
+    public function __construct(
+        private readonly OrderService $orders,
+        private readonly BiteshipBooking $booking,
+    ) {}
+
+    public function index(Request $request)
+    {
+        $query = Order::with(['items', 'shipment', 'payment', 'statusLogs'])->latest('created_at');
+
+        if ($request->filled('status')) {
+            // Beberapa status dipisah koma (tab "Dibatalkan" = dibatalkan +
+            // kedaluwarsa) — satu nilai tetap perilaku lama.
+            $statuses = array_values(array_filter(array_map('trim', explode(',', (string) $request->string('status')))));
+            if ($statuses !== []) {
+                $query->whereIn('status', $statuses);
+            }
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->string('date_from'));
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->string('date_to'));
+        }
+        if ($request->filled('payment')) {
+            $query->where('payment_method', $request->string('payment'));
+        }
+        if ($request->filled('courier')) {
+            $query->whereRaw("shipping_snapshot->>'courier' ILIKE ?", ['%'.$request->string('courier').'%']);
+        }
+
+        [$items, $paginator] = [null, $query->paginate(max(1, min($request->integer('per_page', 20), 100)))];
+
+        return $this->paginated(
+            OrderResource::collection($paginator->items(), false),
+            $paginator
+        );
+    }
+
+    /**
+     * GET /admin/orders/counts — jumlah pesanan per tab status
+     * (badge penghitung di halaman Pesanan).
+     */
+    public function counts()
+    {
+        $rows = Order::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return $this->ok([
+            'menunggu_pembayaran' => (int) $rows->get('menunggu_pembayaran', 0),
+            'dibayar' => (int) $rows->get('dibayar', 0),
+            // "Menunggu Dijemput" = pesanan yang sedang diproses (disiapkan
+            // menunggu kurir menjemput).
+            'diproses' => (int) $rows->get('diproses', 0),
+            'dikirim' => (int) $rows->get('dikirim', 0),
+            'selesai' => (int) $rows->get('selesai', 0),
+            'dibatalkan' => (int) $rows->get('dibatalkan', 0) + (int) $rows->get('kedaluwarsa', 0),
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        $order = Order::with(['items', 'shipment', 'payment', 'statusLogs.actor'])->findOrFail($id);
+
+        return $this->ok(OrderResource::make($order, true, true));
+    }
+
+    /**
+     * POST /admin/orders/{id}/process — satu-satunya aksi manual yang tersisa.
+     *
+     * Pesanan berstatus Dibayar diproses sekaligus pengiriman dipesan otomatis
+     * di Biteship: resi (waybill), id pesanan, dan tracking id terisi sendiri,
+     * pesanan masuk "Menunggu Dijemput". Setelah itu webhook Biteship yang
+     * menuntutnya tanpa intervensi admin: kurir menjemput (picked) → Dikirim,
+     * paket sampai (delivered) → Selesai.
+     */
+    public function process(Request $request, int $id)
+    {
+        $order = Order::with(['items.variant', 'shipment', 'payment', 'statusLogs'])->findOrFail($id);
+
+        if ($order->status !== 'dibayar') {
+            return $this->fail('Hanya pesanan berstatus Sudah Dibayar yang dapat diproses.', 422);
+        }
+
+        if ($order->shipment) {
+            return $this->fail('Pesanan sudah memiliki pengiriman dan resi.', 422);
+        }
+
+        try {
+            $booking = $this->booking->bookForOrder($order);
+        } catch (\RuntimeException $e) {
+            return $this->fail('Booking pengiriman gagal: '.$e->getMessage(), 422);
+        }
+
+        Shipment::create([
+            'order_id' => $order->id,
+            'courier' => (string) ($order->shipping_snapshot['courier'] ?? ''),
+            'service' => (string) ($order->shipping_snapshot['service'] ?? ''),
+            'tracking_number' => $booking['waybill_id'],
+            'biteship_order_id' => $booking['biteship_order_id'],
+            'biteship_tracking_id' => $booking['tracking_id'],
+            'status' => 'menunggu',
+        ]);
+
+        try {
+            $this->orders->transition(
+                $order,
+                'diproses',
+                $request->user()->id,
+                'Diproses otomatis; pengiriman dibooking di Biteship (resi '.$booking['waybill_id'].').'
+            );
+        } catch (\DomainException $e) {
+            return $this->fail($e->getMessage(), 409);
+        }
+
+        return $this->ok(OrderResource::make(
+            $order->fresh(['items', 'shipment', 'payment', 'statusLogs']),
+            true,
+            true
+        ));
+    }
+}

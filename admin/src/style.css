@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+@import '../../packages/shared/src/tokens.css';
+
+/*
+ * Token dari packages/shared/src/tokens.css (netral & status) dijadikan sumber
+ * nilai warna; utility Tailwind (text-teal, bg-paper, border-line, …) merujuk
+ * var tsb. Warna brand CBM di-override di :root di bawah — deklarasi tanpa
+ * layer menang atas tokens.css yang diimpor di atas.
+ */
+@theme {
+  --color-brand-yellow: #f5c542;
+  --color-teal: var(--color-brand-teal);
+  --color-teal-dark: var(--color-brand-teal-dark);
+  --color-ink: var(--color-text);
+  --color-muted: var(--color-text-muted);
+  --color-line: var(--color-border);
+  --color-paper: var(--color-bg);
+  --color-ok: var(--color-success);
+  --color-bad: var(--color-danger);
+  --color-warn: var(--color-warning);
+
+  /* Mirror tokens.css agar kelas shadow-card / shadow-sheet tergenerasi Tailwind. */
+  --shadow-card: 0 2px 12px rgba(30, 42, 43, 0.07);
+  --shadow-sheet: 0 -8px 32px rgba(30, 42, 43, 0.16);
+}
+
+/*
+ * Radius kompak untuk panel admin. tokens.css (dipakai storefront) memakai 16–24px
+ * sesuai PRD §7.1 untuk konsumen; di-disable agar `rounded-*` Tailwind tidak ikut
+ * melembut (deklarasi setelah import, tanpa layer -> menang di cascade).
+ */
+:root {
+  /* Warna brand CBM (kuning emas bunga matahari + coklat rempah) — menimpa
+     token brand di tokens.css khusus untuk panel admin. */
+  --color-brand-yellow: #f5c542;
+  --color-brand-yellow-deep: #e8a317;
+  --color-brand-teal: #6b4226;
+  --color-brand-teal-dark: #4b2e1a;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+}
+
+html {
+  font-family: var(--font-body);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-teal text-white hover:bg-teal-dark;
+  }
+  .btn-outline {
+    @apply border border-line bg-white text-ink hover:border-teal hover:text-teal;
+  }
+  .btn-danger {
+    @apply bg-bad text-white hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply text-muted hover:bg-paper hover:text-ink;
+  }
+  .btn-sm {
+    @apply rounded-md px-2.5 py-1 text-xs;
+  }
+
+  .card {
+    @apply rounded-xl border border-line bg-white;
+    box-shadow: var(--shadow-card);
+  }
+
+  .label {
+    @apply mb-1 block text-xs font-semibold text-muted;
+  }
+  .input,
+  .select,
+  .textarea {
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/25;
+  }
+  .textarea {
+    @apply min-h-24;
+  }
+  .input-err,
+  .select-err {
+    @apply border-bad focus:border-bad focus:ring-bad/25;
+  }
+  .field-err {
+    @apply mt-1 block text-xs text-bad;
+  }
+  .field-hint {
+    @apply mt-1 block text-xs text-muted;
+  }
+
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .table {
+    @apply w-full border-collapse text-sm;
+  }
+  .th {
+    @apply whitespace-nowrap border-b border-line bg-paper px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .td {
+    @apply border-b border-line px-3 py-2.5 align-middle;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .chip {
+    @apply inline-flex cursor-pointer items-center rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-muted transition;
+  }
+  .chip-on {
+    @apply border-teal bg-teal/10 text-teal-dark;
+  }
+
+  .page-title {
+    @apply text-xl font-semibold text-ink;
+  }
+  .section-title {
+    @apply text-sm font-semibold uppercase tracking-wide text-muted;
+  }
+}
+
+/* Sembunyikan scrollbar tanpa menghilangkan scroll — dipakai nav sidebar
+   agar tampilan lebih bersih/modern (pola sama dgn storefront). */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
