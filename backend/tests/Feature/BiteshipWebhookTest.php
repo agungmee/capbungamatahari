@@ -233,3 +233,25 @@ it('menandai pesanan dikembalikan saat paket kembali dari kurir', function () {
     expect($order->fresh()->status)->toBe('dikembalikan')
         ->and($order->shipment()->first()->status)->toBe('terkendala');
 });
+
+it('uses the fixed webhook secret when set, independent of the API key', function () {
+    config(['cbm.biteship.api_token' => 'biteship_test.abc', 'cbm.biteship.webhook_secret' => 'tetap-123']);
+
+    expect(BiteshipWebhook::secretPath())->toBe('tetap-123');
+
+    postJson('/api/v1/webhooks/biteship/tetap-123', [])->assertStatus(200)
+        ->assertJsonPath('data.ignored', true);
+    postJson('/api/v1/webhooks/biteship/'.substr(hash('sha256', 'biteship_test.abc'), 0, 32), [])
+        ->assertStatus(401);
+
+    // Ganti kunci API (testing -> production): URL webhook tetap sama.
+    config(['cbm.biteship.api_token' => 'biteship_live.xyz']);
+    postJson('/api/v1/webhooks/biteship/tetap-123', [])->assertStatus(200);
+});
+
+it('closes the webhook when neither key nor secret is configured', function () {
+    config(['cbm.biteship.api_token' => null, 'cbm.biteship.webhook_secret' => null]);
+
+    expect(BiteshipWebhook::secretPath())->toBe('');
+    postJson('/api/v1/webhooks/biteship/'.substr(hash('sha256', ''), 0, 32), [])->assertStatus(401);
+});

@@ -73,9 +73,22 @@ class BiteshipWebhook
             : $url;
     }
 
+    /**
+     * Segmen rahasia URL webhook. BITE_WEBHOOK_SECRET (tetap) diutamakan agar
+     * URL yang didaftarkan di dashboard Biteship tidak berubah saat kunci API
+     * diganti (testing -> production). Tanpa itu: sha256 kunci API. Tanpa
+     * keduanya: kosong = webhook ditutup.
+     */
     public static function secretPath(): string
     {
-        return substr(hash('sha256', (string) config('cbm.biteship.api_token')), 0, 32);
+        $secret = (string) config('cbm.biteship.webhook_secret');
+        if ($secret !== '') {
+            return $secret;
+        }
+
+        $token = (string) config('cbm.biteship.api_token');
+
+        return $token === '' ? '' : substr(hash('sha256', $token), 0, 32);
     }
 
     /**

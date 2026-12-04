@@ -59,6 +59,7 @@ return [
     'biteship' => [
         'api_token' => env('BITE_API_TOKEN'),
         'base_url' => env('BITE_BASE_URL', 'https://api.biteship.com'),
+        'webhook_secret' => env('BITE_WEBHOOK_SECRET'),
     ],
 
     'whatsapp' => [
