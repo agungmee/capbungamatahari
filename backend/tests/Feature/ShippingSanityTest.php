@@ -14,9 +14,9 @@ use function Pest\Laravel\postJson;
 function aturKoordinatToko(): void
 {
     config(['cbm.shipping_driver' => 'biteship', 'cbm.biteship.api_token' => 'biteship_live.x']);
+    setStoreOrigin();
     \App\Models\Setting::put('store_latitude', -6.1869);
     \App\Models\Setting::put('store_longitude', 106.9166);
-    \App\Models\Setting::put('store_postal_code', '13260');
 }
 
 function fakeBiteshipAnomali(): void

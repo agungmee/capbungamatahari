@@ -22,6 +22,7 @@ use function Pest\Laravel\postJson;
 function dibayarOrder(string $courier = 'JNE', string $service = 'REG', int $cost = 13000): Order
 {
     config(['cbm.biteship.api_token' => 'biteship_test-token']);
+    setStoreOrigin();
 
     $category = makeCategory();
     $product = makeProduct($category);
@@ -228,7 +229,7 @@ it('memboking kurir luar daftar hardcode (Lion) memakai kode resmi biteship', fu
     \Illuminate\Support\Facades\Cache::flush();
 });
 
-it('menolak booking kunci production selama alamat gudang masih contoh', function () {
+it('menolak booking selama alamat gudang di Pengaturan masih contoh', function () {
     Http::fake(['api.biteship.com/v1/orders' => Http::response(bookingSukses(), 200)]);
 
     $order = dibayarOrder();
@@ -239,7 +240,7 @@ it('menolak booking kunci production selama alamat gudang masih contoh', functio
 
     postJson("/api/v1/admin/orders/{$order->id}/process")
         ->assertStatus(422)
-        ->assertJsonPath('errors.message', fn ($m) => str_contains((string) $m, 'Alamat gudang belum diisi'));
+        ->assertJsonPath('errors.message', fn ($m) => str_contains((string) $m, 'Alamat gudang belum lengkap') && str_contains((string) $m, 'alamat jalan'));
 
     Http::assertNothingSent();
     expect($order->fresh()->status)->toBe('dibayar');
@@ -247,4 +248,42 @@ it('menolak booking kunci production selama alamat gudang masih contoh', functio
     // Alamat asli -> booking jalan.
     \App\Models\Setting::put('store_address', 'Jl. Raya Bogor No. 5, Cibubur');
     postJson("/api/v1/admin/orders/{$order->id}/process")->assertStatus(200);
+});
+
+it('memakai alamat gudang terbaru dari Pengaturan saat booking', function () {
+    Http::fake(['api.biteship.com/v1/orders' => Http::response(bookingSukses(), 200)]);
+
+    $order = dibayarOrder();
+    processToken();
+
+    // Admin mengubah alamat gudang -> langsung dipakai tanpa deploy.
+    setStoreOrigin([
+        'store_address' => 'Jl. Raya Sawangan No. 7',
+        'store_district' => 'Sawangan',
+        'store_city' => 'Kota Depok',
+        'store_province' => 'Jawa Barat',
+        'store_postal_code' => '16511',
+        'store_phone' => '081299998888',
+    ]);
+
+    postJson("/api/v1/admin/orders/{$order->id}/process")->assertStatus(200);
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/v1/orders')
+        && $request['origin_address'] === 'Jl. Raya Sawangan No. 7, Sawangan, Kota Depok, Jawa Barat'
+        && $request['origin_postal_code'] === '16511'
+        && $request['origin_contact_phone'] === '081299998888');
+});
+
+it('checkout memakai tarif flat selama alamat gudang belum lengkap', function () {
+    config(['cbm.shipping_driver' => 'biteship', 'cbm.biteship.api_token' => 'biteship_live.x']);
+    Http::preventStrayRequests();
+    Http::fake();
+    makeShippingRates();
+    \App\Models\Setting::put('store_address', 'Jl. Contoh Alamat No. 123');
+
+    postJson('/api/v1/shipping/rates', ['address' => validAddress(), 'total_weight_gram' => 500])
+        ->assertStatus(200)
+        ->assertJsonPath('data.0.cost', fn ($c) => $c > 0);
+
+    Http::assertNothingSent();
 });

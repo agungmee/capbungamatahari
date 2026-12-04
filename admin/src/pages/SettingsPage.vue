@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 
-import type { AdminSettings, BiteshipCourier } from '@/api/admin-types';
+import type { AdminSettings, BiteshipCourier, ShippingOriginStatus } from '@/api/admin-types';
 import { ApiError, apiGet, apiPatch, apiUpload, assetUrl } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import FormField from '@/components/ui/FormField.vue';
@@ -198,12 +198,15 @@ async function pickQrisFile(event: Event): Promise<void> {
   }
 }
 
+const originStatus = ref<ShippingOriginStatus | null>(null);
+
 async function load(): Promise<void> {
   loading.value = true;
   loadError.value = '';
   try {
     const { data } = await apiGet<AdminSettings>('/admin/settings');
     applySettings(data);
+    originStatus.value = data.shipping_origin ?? null;
   } catch (error) {
     loadError.value = error instanceof ApiError ? error.message : 'Gagal memuat pengaturan.';
     toast.push(loadError.value, 'error');
@@ -217,7 +220,10 @@ async function save(): Promise<void> {
   saving.value = true;
   try {
     const { data } = await apiPatch<AdminSettings>('/admin/settings', buildPayload());
-    if (data) applySettings(data);
+    if (data) {
+      applySettings(data);
+      originStatus.value = data.shipping_origin ?? null;
+    }
     toast.push('Pengaturan disimpan', 'success');
   } catch (error) {
     if (error instanceof ApiError && error.status === 422) {
@@ -398,8 +404,8 @@ onMounted(() => {
               :class="{ 'input-err': errors.store_email }"
             />
           </FormField>
-          <FormField label="Telepon Toko">
-            <input v-model="form.store_phone" type="tel" class="input" />
+          <FormField label="Telepon Toko" hint="Dihubungi kurir saat penjemputan paket (kosong = nomor WhatsApp).">
+            <input v-model="form.store_phone" type="tel" class="input" placeholder="08xxxxxxxxxx" />
           </FormField>
         </div>
       </section>
@@ -488,8 +494,24 @@ onMounted(() => {
       <section class="card mt-5 p-5">
         <h2 class="section-title">Alamat Toko (Asal Pengiriman)</h2>
         <p class="mt-1 text-xs text-muted">
-          Dipakai perhitungan ongkir dan booking kurir — isi selengkap mungkin.
+          Satu-satunya sumber alamat gudang untuk ongkir checkout dan pemesanan kurir Biteship.
+          Perubahan berlaku langsung setelah disimpan.
         </p>
+        <div
+          v-if="originStatus"
+          class="mt-3 rounded-xl p-3 text-xs leading-relaxed"
+          :class="originStatus.ready ? 'bg-ok/10 text-ink' : 'bg-warn/15 text-ink'"
+          role="status"
+        >
+          <p v-if="originStatus.ready" class="font-semibold text-ok">
+            ✓ Siap dipakai Biteship<span v-if="!originStatus.biteship_live" class="font-normal text-muted"> (ongkir checkout belum memakai Biteship production)</span>
+          </p>
+          <p v-else class="font-semibold text-warn">
+            Belum siap — ongkir checkout memakai tarif tetap & tombol Proses (pesan kurir) ditolak.
+          </p>
+          <p v-if="!originStatus.ready" class="mt-1">Lengkapi: {{ originStatus.missing.join(', ') }}.</p>
+          <p v-else class="mt-1 text-muted">Alamat jemput kurir: {{ originStatus.full_address }}</p>
+        </div>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           <FormField label="Alamat Jalan" class="sm:col-span-2" hint="Nama jalan, nomor, RT/RW, patokan.">
             <textarea v-model="form.store_address" class="textarea" placeholder="Jl. Melati No. 12, RT 03 RW 05"></textarea>

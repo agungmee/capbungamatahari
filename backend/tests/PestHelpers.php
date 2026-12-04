@@ -180,3 +180,18 @@ function makeUserOrder(string $status, ?\App\Models\User $user = null): Order
 
     return $order->fresh();
 }
+
+/** Alamat gudang lengkap di Pengaturan > Alamat Toko (asal Biteship). */
+function setStoreOrigin(array $overrides = []): void
+{
+    foreach (array_merge([
+        'store_address' => 'Jl. Pemuda No. 10, RT 02/RW 03',
+        'store_district' => 'Pulo Gadung',
+        'store_city' => 'Jakarta Timur',
+        'store_province' => 'DKI Jakarta',
+        'store_postal_code' => '13260',
+        'store_phone' => '081200001111',
+    ], $overrides) as $key => $value) {
+        \App\Models\Setting::put($key, $value);
+    }
+}

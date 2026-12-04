@@ -98,14 +98,15 @@ class ShippingService
         $http = \Illuminate\Support\Facades\Http::withToken($token)->timeout(20);
 
         try {
-            // 1) Asal pengiriman: koordinat toko dari Pengaturan > Alamat.
-            $originLat = (float) (\App\Models\Setting::get('store_latitude') ?? 0);
-            $originLng = (float) (\App\Models\Setting::get('store_longitude') ?? 0);
-            if ($originLat === 0.0 || $originLng === 0.0) {
-                Log::info('biteship.rates_skip', ['reason' => 'koordinat toko belum diisi di Pengaturan > Alamat Toko']);
+            // 1) Asal pengiriman: Pengaturan > Alamat Toko. Belum lengkap /
+            //    masih alamat contoh -> tarif flat sampai admin melengkapi.
+            if (! StoreOrigin::isReady()) {
+                Log::info('biteship.rates_skip', ['reason' => 'alamat toko belum lengkap', 'missing' => StoreOrigin::missing()]);
 
                 return [];
             }
+            // Koordinat opsional (hanya untuk kurir instan).
+            [$originLat, $originLng] = StoreOrigin::coordinates() ?? [null, null];
 
             // 2) Tujuan: cari area_id (kecamatan dulu, lalu kota).
             $candidates = array_values(array_filter([
@@ -177,25 +178,21 @@ class ShippingService
             ]];
 
             $panggilanZona = $http->post($base.'/v1/rates/couriers', [
-                'origin_latitude' => $originLat,
-                'origin_longitude' => $originLng,
-                'origin_postal_code' => (int) (\App\Models\Setting::get('store_postal_code') ?? 0),
+                'origin_postal_code' => (int) StoreOrigin::postalCode(),
                 'origin_area_id' => $originAreaId,
                 'destination_area_id' => $destinationAreaId,
                 'couriers' => $couriers,
                 'items' => $item,
-            ]);
+            ] + ($originLat !== null ? ['origin_latitude' => $originLat, 'origin_longitude' => $originLng] : []));
 
             $destinationPostal = trim((string) ($address['postal_code'] ?? ''));
             $panggilanLengkap = $http->post($base.'/v1/rates/couriers', [
                 // Kode pos dikirim sebagai string (permintaan API menolak angka).
-                'origin_postal_code' => trim((string) \App\Models\Setting::get('store_postal_code')),
-                'origin_latitude' => $originLat,
-                'origin_longitude' => $originLng,
+                'origin_postal_code' => StoreOrigin::postalCode(),
                 'destination_postal_code' => $destinationPostal,
                 'couriers' => $couriers,
                 'items' => $item,
-            ]);
+            ] + ($originLat !== null ? ['origin_latitude' => $originLat, 'origin_longitude' => $originLng] : []));
 
             if (! $panggilanZona->ok() && ! $panggilanLengkap->ok()) {
                 // Termasuk "No sufficient balance" — biarkan fallback flat
@@ -312,9 +309,9 @@ class ShippingService
      */
     private function originAreaId($http, string $base): ?string
     {
-        $district = trim((string) \App\Models\Setting::get('store_district'));
-        $city = trim((string) \App\Models\Setting::get('store_city'));
-        $province = trim((string) \App\Models\Setting::get('store_province'));
+        $district = StoreOrigin::district();
+        $city = StoreOrigin::city();
+        $province = StoreOrigin::province();
 
         $candidates = array_values(array_filter([
             trim($district.' '.$city),

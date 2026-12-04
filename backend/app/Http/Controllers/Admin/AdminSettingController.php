@@ -264,6 +264,14 @@ class AdminSettingController extends Controller
             'bank_accounts' => array_values(Setting::get('bank_accounts', []) ?: []),
             'qris_image' => Setting::get('qris_image'),
             'qris_merchant_name' => Setting::get('qris_merchant_name'),
+            // Kesiapan asal pengiriman Biteship (dari kolom Alamat Toko).
+            'shipping_origin' => [
+                'ready' => \App\Services\Shipping\StoreOrigin::isReady(),
+                'missing' => \App\Services\Shipping\StoreOrigin::missing(),
+                'full_address' => \App\Services\Shipping\StoreOrigin::fullAddress(),
+                'biteship_live' => str_starts_with((string) config('cbm.biteship.api_token'), 'biteship_live.')
+                    && config('cbm.shipping_driver') === 'biteship',
+            ],
             'couriers' => ShippingRate::orderBy('courier')->orderBy('service')->get()
                 ->map(fn (ShippingRate $r) => [
                     'courier' => $r->courier,

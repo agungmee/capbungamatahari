@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
-use App\Models\Setting;
+use App\Services\Shipping\StoreOrigin;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -51,10 +51,10 @@ final class BiteshipBooking
 
         $payload = [
             'delivery_type' => 'now',
-            'origin_contact_name' => Setting::get('store_name', 'Cap Bunga Matahari'),
-            'origin_contact_phone' => (string) Setting::get('store_phone', ''),
-            'origin_address' => (string) Setting::get('store_address', ''),
-            'origin_postal_code' => (string) Setting::get('store_postal_code', ''),
+            'origin_contact_name' => StoreOrigin::name(),
+            'origin_contact_phone' => StoreOrigin::phone(),
+            'origin_address' => StoreOrigin::fullAddress(),
+            'origin_postal_code' => StoreOrigin::postalCode(),
             'destination_contact_name' => (string) ($address['recipient'] ?? ''),
             'destination_contact_phone' => (string) ($address['phone'] ?? ''),
             'destination_address' => $this->destinationAddress($address),
@@ -64,6 +64,10 @@ final class BiteshipBooking
             'order_price' => (int) $order->subtotal,
             'items' => $this->items($order),
         ];
+
+        if ($coordinates = StoreOrigin::coordinates()) {
+            $payload['origin_coordinate'] = ['latitude' => $coordinates[0], 'longitude' => $coordinates[1]];
+        }
 
         $response = Http::withToken((string) config('cbm.biteship.api_token'))
             ->timeout(30)
@@ -83,21 +87,17 @@ final class BiteshipBooking
     }
 
     /**
-     * Kunci production memanggil kurir sungguhan & memotong saldo: tolak
-     * booking selama alamat gudang masih kosong/contoh dari seeder.
+     * Asal pengiriman diambil dari Pengaturan > Alamat Toko. Tolak booking
+     * selama datanya belum lengkap/masih contoh — kunci production memanggil
+     * kurir sungguhan & memotong saldo.
      */
     private function assertRealOrigin(): void
     {
-        if (! str_starts_with((string) config('cbm.biteship.api_token'), 'biteship_live.')) {
-            return;
-        }
+        $missing = StoreOrigin::missing();
 
-        $address = trim((string) Setting::get('store_address', ''));
-        $postal = trim((string) Setting::get('store_postal_code', ''));
-
-        if ($address === '' || $postal === '' || stripos($address, 'contoh') !== false) {
+        if ($missing !== []) {
             throw new \RuntimeException(
-                'Alamat gudang belum diisi. Lengkapi alamat & kode pos toko di Pengaturan sebelum memesan kurir.'
+                'Alamat gudang belum lengkap di Pengaturan > Alamat Toko ('.implode(', ', $missing).').'
             );
         }
     }

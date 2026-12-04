@@ -388,7 +388,17 @@ export interface AdminSettings {
   /** Gambar QRIS statis toko (publik, /storage/payment/qris.*). */
   qris_image?: string | null;
   qris_merchant_name?: string | null;
+  /** Kesiapan alamat gudang sebagai asal pengiriman Biteship. */
+  shipping_origin?: ShippingOriginStatus;
   couriers: CourierSetting[];
+}
+
+export interface ShippingOriginStatus {
+  ready: boolean;
+  missing: string[];
+  full_address: string;
+  /** Kunci production terpasang & ongkir checkout memakai Biteship. */
+  biteship_live: boolean;
 }
 
 export interface BankAccount {
