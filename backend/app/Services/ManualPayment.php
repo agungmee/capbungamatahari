@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Setting;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -71,27 +70,69 @@ class ManualPayment
         return $free === [] ? random_int(1, 999) : $free[random_int(0, count($free) - 1)];
     }
 
-    /** Rekening BCA toko dari pengaturan (entri BCA pertama, atau entri pertama). */
+    /**
+     * Rekening tujuan transfer — hanya dari konfigurasi server
+     * (cbm.payment_lock), bukan database/admin panel.
+     *
+     * @return array{bank: string, account_number: string, account_name: string}|null
+     */
     public static function bankAccount(): ?array
     {
-        $accounts = Setting::get('bank_accounts', []);
-        if (! is_array($accounts) || $accounts === []) {
+        $lock = (array) config('cbm.payment_lock', []);
+        $number = preg_replace('/\D/', '', (string) ($lock['account_number'] ?? ''));
+
+        if ($number === '') {
             return null;
         }
 
-        return collect($accounts)->first(fn ($a) => strtoupper($a['bank'] ?? '') === 'BCA') ?? $accounts[0];
+        return [
+            'bank' => strtoupper((string) ($lock['bank'] ?? 'BCA')),
+            'account_number' => $number,
+            'account_name' => (string) ($lock['account_name'] ?? ''),
+        ];
     }
 
-    public static function qrisImage(): ?string
+    public static function qrisMerchantName(): ?string
     {
-        $url = Setting::get('qris_image');
-        if (! is_string($url) || $url === '') {
+        $name = trim((string) config('cbm.payment_lock.qris_merchant_name', ''));
+
+        return $name !== '' ? $name : null;
+    }
+
+    /**
+     * Path file QRIS yang lolos verifikasi sidik jari SHA-256, atau null.
+     * File tertukar/diubah -> null + log critical (QRIS tidak ditampilkan
+     * sama sekali daripada menampilkan QRIS orang lain).
+     */
+    public static function verifiedQrisPath(): ?string
+    {
+        $path = (string) config('cbm.payment_lock.qris_path', '');
+        $pin = strtolower(trim((string) config('cbm.payment_lock.qris_sha256', '')));
+
+        if ($path === '' || $pin === '' || ! is_file($path) || ! is_readable($path)) {
             return null;
         }
 
-        // Path relatif (/storage/...) → URL absolut agar tetap benar walau
-        // storefront berjalan di origin berbeda dari API.
-        return str_starts_with($url, '/') ? url($url) : $url;
+        $actual = hash_file('sha256', $path);
+        if (! hash_equals($pin, (string) $actual)) {
+            \Illuminate\Support\Facades\Log::critical('payment.qris_tampered', ['path' => $path, 'expected' => $pin, 'actual' => $actual]);
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    /** URL publik gambar QRIS (disajikan lewat API, bukan folder storage). */
+    public static function qrisImage(): ?string
+    {
+        if (self::verifiedQrisPath() === null) {
+            return null;
+        }
+
+        $pin = substr(strtolower((string) config('cbm.payment_lock.qris_sha256')), 0, 12);
+
+        return url('/api/v1/payment/qris').'?v='.$pin;
     }
 
     /**

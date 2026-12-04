@@ -16,9 +16,7 @@ use function Pest\Laravel\postJson;
 */
 
 beforeEach(function () {
-    Setting::put('bank_accounts', [
-        ['bank' => 'BCA', 'account_number' => '1234567890', 'account_name' => 'Cap Bunga Matahari'],
-    ]);
+    lockPaymentTarget('1234567890', 'Cap Bunga Matahari');
 });
 
 it('creates a pending order with payment instructions and reserves stock', function () {

@@ -251,9 +251,7 @@ it('applies the flash price to the cart', function () {
 });
 
 it('applies the flash price at checkout while the quota lasts', function () {
-    Setting::put('bank_accounts', [
-        ['bank' => 'BCA', 'account_number' => '1234567890', 'account_name' => 'Cap Bunga Matahari'],
-    ]);
+    lockPaymentTarget('1234567890', 'Cap Bunga Matahari');
 
     $variant = makeVariant(makeProduct(makeCategory()), ['stock' => 10, 'price' => 89000]);
     $campaign = makeFlashCampaign();

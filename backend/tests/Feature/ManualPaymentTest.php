@@ -20,10 +20,7 @@ use function Pest\Laravel\postJson;
 beforeEach(function () {
     Storage::fake('local');
     Storage::fake('public');
-    Setting::put('bank_accounts', [
-        ['bank' => 'BCA', 'account_number' => '5485229598', 'account_name' => 'Muhammad Ashar Kasbati'],
-    ]);
-    Setting::put('qris_image', '/storage/payment/qris.jpeg');
+    $this->qrisPath = lockPaymentTarget();
 });
 
 function manualCheckout(string $method = 'transfer_bca'): array
@@ -68,7 +65,8 @@ it('shows the store QRIS for a QRIS order', function () {
     [, , $response] = manualCheckout('qris');
 
     $response->assertJsonPath('data.order.payment.instructions.kind', 'qris')
-        ->assertJsonPath('data.order.payment.instructions.qr_image', url('/storage/payment/qris.jpeg'));
+        ->assertJsonPath('data.order.payment.instructions.qr_image', fn ($u) => str_starts_with((string) $u, url('/api/v1/payment/qris')))
+        ->assertJsonPath('data.order.payment.instructions.merchant_name', 'CANDRA FOOD STORE - GROCERY');
 });
 
 it('keeps unique amounts distinct between open orders with the same total', function () {
@@ -191,15 +189,35 @@ it('blocks warehouse staff from verifying payments', function () {
     postJson("/api/v1/admin/orders/{$order->id}/payment/verify", ['decision' => 'approve'])->assertStatus(403);
 });
 
-it('saves bank accounts and the QRIS image from settings', function () {
+it('does not let any admin change the payment target from the panel', function () {
+    // Nilai lama di database (bila ada) diabaikan — sumbernya hanya config server.
+    Setting::put('bank_accounts', [['bank' => 'BCA', 'account_number' => '9999999999', 'account_name' => 'Penipu']]);
+    [, , $response] = manualCheckout('transfer_bca');
+    $response->assertJsonPath('data.order.payment.instructions.account_number', '5485229598');
+
     Sanctum::actingAs(makeAdmin('super_admin'));
 
     $this->patchJson('/api/v1/admin/settings', [
-        'bank_accounts' => [['bank' => 'BCA', 'account_number' => '5485229598', 'account_name' => 'Muhammad Ashar Kasbati']],
-    ])->assertStatus(200)->assertJsonPath('data.bank_accounts.0.account_number', '5485229598');
+        'bank_accounts' => [['bank' => 'BCA', 'account_number' => '9999999999', 'account_name' => 'Penipu']],
+    ])->assertStatus(422);
+    $this->patchJson('/api/v1/admin/settings', ['qris_merchant_name' => 'Penipu'])->assertStatus(422);
+    $this->patchJson('/api/v1/admin/settings', ['qris_image' => '/storage/x.png'])->assertStatus(422);
 
-    $url = postJson('/api/v1/admin/settings/qris', ['file' => UploadedFile::fake()->image('qris.jpg')])
-        ->assertStatus(200)->json('data.qris_image');
-    expect($url)->toStartWith('/storage/payment/qris.jpg');
-    Storage::disk('public')->assertExists('payment/qris.jpg');
+    // Endpoint unggah QRIS sudah tidak ada.
+    postJson('/api/v1/admin/settings/qris', ['file' => UploadedFile::fake()->image('qris.jpg')])->assertStatus(404);
+
+    // Admin hanya bisa melihat (hanya-baca).
+    $this->getJson('/api/v1/admin/settings')
+        ->assertJsonPath('data.payment_lock.bank_account.account_number', '5485229598');
+});
+
+it('serves the locked QRIS image and refuses a tampered file', function () {
+    $this->get('/api/v1/payment/qris')->assertStatus(200)->assertHeader('Content-Type', 'image/png');
+
+    // File QRIS diganti (sidik jari tidak cocok) -> tidak ditampilkan sama sekali.
+    file_put_contents($this->qrisPath, 'gambar-qris-orang-lain');
+
+    $this->get('/api/v1/payment/qris')->assertStatus(404);
+    [, , $response] = manualCheckout('qris');
+    $response->assertJsonPath('data.order.payment.instructions.qr_image', null);
 });

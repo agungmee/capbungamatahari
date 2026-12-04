@@ -23,6 +23,23 @@ return [
     // Pesanan yang buktinya sudah diunggah tidak kedaluwarsa selama menunggu verifikasi.
     'manual_payment_hours' => (int) env('MANUAL_PAYMENT_HOURS', 24),
 
+    /*
+    | Tujuan pembayaran (rekening & QRIS) — DIKUNCI DI SERVER.
+    | Sengaja tidak disimpan di database / tidak bisa diubah dari admin panel:
+    | akun admin yang bocor tidak boleh bisa mengalihkan uang pelanggan.
+    | Nilai di .env (milik ubuntu, tidak bisa ditulis proses web) dan file
+    | QRIS di luar folder aplikasi (root:www-data 0640). Sidik jari SHA-256
+    | QRIS dipin: file yang tertukar/diubah tidak akan ditampilkan.
+    */
+    'payment_lock' => [
+        'bank' => env('PAYMENT_BANK', 'BCA'),
+        'account_number' => env('PAYMENT_ACCOUNT_NUMBER'),
+        'account_name' => env('PAYMENT_ACCOUNT_NAME'),
+        'qris_path' => env('PAYMENT_QRIS_PATH'),
+        'qris_sha256' => env('PAYMENT_QRIS_SHA256'),
+        'qris_merchant_name' => env('PAYMENT_QRIS_MERCHANT'),
+    ],
+
     // TTL cache katalog (PRD §13.1: katalog 5 menit)
     'catalog_cache_ttl' => (int) env('CATALOG_CACHE_TTL', 300),
 

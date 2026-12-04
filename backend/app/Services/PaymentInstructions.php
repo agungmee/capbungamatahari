@@ -114,10 +114,7 @@ class PaymentInstructions
 
         // transfer_* → rekening bank toko dari settings
         $bank = strtoupper(substr($method, strlen('transfer_')));
-        $accounts = Setting::get('bank_accounts', []);
-        $account = collect($accounts)->first(
-            fn ($a) => strtoupper($a['bank'] ?? '') === $bank
-        ) ?? $accounts[0] ?? null;
+        $account = ManualPayment::bankAccount();
 
         if (! $account) {
             return [
@@ -177,7 +174,7 @@ class PaymentInstructions
             return $base + [
                 'kind' => 'qris',
                 'qr_image' => ManualPayment::qrisImage(),
-                'merchant_name' => \App\Models\Setting::get('qris_merchant_name') ?: null,
+                'merchant_name' => ManualPayment::qrisMerchantName(),
                 'steps' => [
                     'Buka aplikasi m-banking atau e-wallet yang mendukung QRIS.',
                     'Pindai kode QRIS di atas (atau simpan gambarnya lalu unggah dari galeri).',

@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
  * {store_name, store_email, store_phone, store_address (+district/city/province/
  *  postal_code/latitude/longitude untuk asal ekspedisi), store_logo_url,
  *  store_favicon_url, whatsapp_number, couriers (aktif saja — harga &
- *  estimasi ongkir otomatis dari Biteship, rekening bank dihapus: Mayar).}.
+ *  estimasi ongkir otomatis dari Biteship), payment_lock (hanya-baca:
+ *  rekening & QRIS dikunci di server, lihat config cbm.payment_lock)}.
  * POST /admin/settings/brand — upload logo/favicon (field type: logo|favicon).
  * GET  /admin/biteship/couriers — daftar ekspedisi dari Biteship (bukan hardcode).
  */
@@ -31,8 +32,6 @@ class AdminSettingController extends Controller
         'store_latitude', 'store_longitude',
         // Brand: URL hasil upload logo & favicon
         'store_logo_url', 'store_favicon_url',
-        // Pembayaran manual: nama merchant di QRIS statis
-        'qris_merchant_name',
     ];
 
     public function show()
@@ -56,12 +55,11 @@ class AdminSettingController extends Controller
             'store_longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'store_logo_url' => ['sometimes', 'nullable', 'string', 'max:300'],
             'store_favicon_url' => ['sometimes', 'nullable', 'string', 'max:300'],
-            'qris_merchant_name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            // Tujuan pembayaran dikunci di server — tidak bisa diubah dari admin.
+            'qris_merchant_name' => ['prohibited'],
+            'qris_image' => ['prohibited'],
             // Rekening tujuan transfer manual (entri BCA dipakai di checkout).
-            'bank_accounts' => ['sometimes', 'array', 'max:5'],
-            'bank_accounts.*.bank' => ['required_with:bank_accounts', 'string', 'max:30'],
-            'bank_accounts.*.account_number' => ['required_with:bank_accounts', 'regex:/^[0-9]{6,20}$/'],
-            'bank_accounts.*.account_name' => ['required_with:bank_accounts', 'string', 'max:100'],
+            'bank_accounts' => ['prohibited'],
             'couriers' => ['sometimes', 'array'],
             'couriers.*.courier' => ['required_with:couriers', 'string', 'max:50'],
             'couriers.*.service' => ['required_with:couriers', 'string', 'max:50'],
@@ -85,14 +83,6 @@ class AdminSettingController extends Controller
                 }
                 $patch[$key] = $data[$key];
             }
-        }
-
-        if (array_key_exists('bank_accounts', $data)) {
-            $patch['bank_accounts'] = array_values(array_map(fn ($a) => [
-                'bank' => trim($a['bank']),
-                'account_number' => $a['account_number'],
-                'account_name' => trim($a['account_name']),
-            ], $data['bank_accounts']));
         }
 
         if ($patch !== []) {
@@ -135,37 +125,6 @@ class AdminSettingController extends Controller
      * ke storage/app/public/brand/ (di-serve /storage/brand/...). Menimpa file
      * sebelumnya agar URL di settings tetap stabil.
      */
-    /**
-     * POST /admin/settings/qris {file} — gambar QRIS statis toko, tampil di
-     * halaman pembayaran pelanggan (publik: /storage/payment/qris.*).
-     */
-    public function uploadQris(Request $request)
-    {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-
-        $file = $request->file('file');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-        $path = $file->storeAs('payment', 'qris.'.$ext, 'public');
-
-        if ($path === false) {
-            return $this->fail('Gagal menyimpan file.', 500);
-        }
-
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $old) {
-            $oldPath = 'payment/qris.'.$old;
-            if ($oldPath !== $path && Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
-            }
-        }
-
-        $url = '/storage/'.$path.'?v='.time();
-        Setting::put('qris_image', $url);
-
-        return $this->ok(['qris_image' => $url]);
-    }
-
     public function uploadBrand(Request $request)
     {
         $data = $request->validate([
@@ -261,9 +220,12 @@ class AdminSettingController extends Controller
             'store_logo_url' => Setting::get('store_logo_url'),
             'store_favicon_url' => Setting::get('store_favicon_url'),
             'whatsapp_number' => Setting::get('whatsapp_number'),
-            'bank_accounts' => array_values(Setting::get('bank_accounts', []) ?: []),
-            'qris_image' => Setting::get('qris_image'),
-            'qris_merchant_name' => Setting::get('qris_merchant_name'),
+            // Hanya-baca: tujuan pembayaran dikunci di server (cbm.payment_lock).
+            'payment_lock' => [
+                'bank_account' => \App\Services\ManualPayment::bankAccount(),
+                'qris_merchant_name' => \App\Services\ManualPayment::qrisMerchantName(),
+                'qris_image' => \App\Services\ManualPayment::qrisImage(),
+            ],
             // Kesiapan asal pengiriman Biteship (dari kolom Alamat Toko).
             'shipping_origin' => [
                 'ready' => \App\Services\Shipping\StoreOrigin::isReady(),

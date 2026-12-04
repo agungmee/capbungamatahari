@@ -195,3 +195,24 @@ function setStoreOrigin(array $overrides = []): void
         \App\Models\Setting::put($key, $value);
     }
 }
+
+/**
+ * Pasang tujuan pembayaran terkunci (config cbm.payment_lock) dengan file
+ * QRIS sementara; kembalikan path file QRIS-nya.
+ */
+function lockPaymentTarget(string $accountNumber = '5485229598', string $accountName = 'Muhammad Ashar Kasbati'): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'qris').'.png';
+    file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+
+    config(['cbm.payment_lock' => [
+        'bank' => 'BCA',
+        'account_number' => $accountNumber,
+        'account_name' => $accountName,
+        'qris_path' => $path,
+        'qris_sha256' => hash_file('sha256', $path),
+        'qris_merchant_name' => 'CANDRA FOOD STORE - GROCERY',
+    ]]);
+
+    return $path;
+}

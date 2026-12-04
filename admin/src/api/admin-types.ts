@@ -383,11 +383,8 @@ export interface AdminSettings {
   store_logo_url: string | null;
   store_favicon_url: string | null;
   whatsapp_number: string;
-  /** Rekening tujuan transfer manual (entri BCA dipakai di checkout). */
-  bank_accounts?: BankAccount[];
-  /** Gambar QRIS statis toko (publik, /storage/payment/qris.*). */
-  qris_image?: string | null;
-  qris_merchant_name?: string | null;
+  /** Tujuan pembayaran — HANYA-BACA, dikunci di server (bukan dari admin). */
+  payment_lock?: PaymentLock;
   /** Kesiapan alamat gudang sebagai asal pengiriman Biteship. */
   shipping_origin?: ShippingOriginStatus;
   couriers: CourierSetting[];
@@ -399,6 +396,13 @@ export interface ShippingOriginStatus {
   full_address: string;
   /** Kunci production terpasang & ongkir checkout memakai Biteship. */
   biteship_live: boolean;
+}
+
+export interface PaymentLock {
+  bank_account: BankAccount | null;
+  qris_merchant_name: string | null;
+  /** URL gambar QRIS terverifikasi; null bila belum dipasang / file berubah. */
+  qris_image: string | null;
 }
 
 export interface BankAccount {

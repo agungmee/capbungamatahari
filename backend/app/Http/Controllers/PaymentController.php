@@ -214,4 +214,23 @@ class PaymentController extends Controller
             'ignored' => true,
         ]);
     }
+
+    /**
+     * GET /payment/qris — gambar QRIS toko dari lokasi terkunci di server.
+     * 404 bila belum dipasang atau sidik jari tidak cocok (file diubah).
+     */
+    public function qris()
+    {
+        $path = \App\Services\ManualPayment::verifiedQrisPath();
+
+        if ($path === null) {
+            return $this->fail('QRIS tidak tersedia.', 404);
+        }
+
+        return response()->file($path, [
+            'Content-Type' => mime_content_type($path) ?: 'image/jpeg',
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 }

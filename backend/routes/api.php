@@ -80,6 +80,9 @@ Route::prefix('v1')->group(function () {
 
     // Pembayaran
     Route::get('/orders/{orderNumber}', [PaymentController::class, 'show']);
+    // Gambar QRIS toko: file terkunci di server (di luar folder aplikasi),
+    // diverifikasi sidik jarinya setiap disajikan.
+    Route::get('/payment/qris', [PaymentController::class, 'qris'])->middleware('throttle:60,1');
     Route::post('/orders/{orderNumber}/simulate-payment', [PaymentController::class, 'simulate']);
     Route::post('/orders/{orderNumber}/payment-proof', [PaymentController::class, 'uploadProof'])
         ->middleware('throttle:10,1');
@@ -251,8 +254,6 @@ Route::prefix('v1')->group(function () {
         Route::patch('/settings', [AdminSettingController::class, 'update'])
             ->middleware('role:super_admin,admin');
         Route::post('/settings/brand', [AdminSettingController::class, 'uploadBrand'])
-            ->middleware('role:super_admin,admin');
-        Route::post('/settings/qris', [AdminSettingController::class, 'uploadQris'])
             ->middleware('role:super_admin,admin');
         Route::get('/biteship/couriers', [AdminSettingController::class, 'biteshipCouriers'])
             ->middleware('role:super_admin,admin');
