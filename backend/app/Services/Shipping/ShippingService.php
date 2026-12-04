@@ -108,35 +108,16 @@ class ShippingService
             // Koordinat opsional (hanya untuk kurir instan).
             [$originLat, $originLng] = StoreOrigin::coordinates() ?? [null, null];
 
-            // 2) Tujuan: cari area_id (kecamatan dulu, lalu kota).
-            $candidates = array_values(array_filter([
-                trim((string) ($address['district'] ?? '')).' '.trim((string) ($address['city'] ?? '')),
-                (string) ($address['district'] ?? ''),
-                (string) ($address['city'] ?? ''),
-            ]));
-
-            $destinationAreaId = null;
-            foreach ($candidates as $keyword) {
-                if (trim($keyword) === '') {
-                    continue;
-                }
-                $areas = $http->get($base.'/v1/maps/areas', ['keyword' => $keyword])->json('areas') ?? [];
-                if ($areas !== []) {
-                    $destinationAreaId = $areas[0]['id'] ?? null;
-                    break;
-                }
-            }
-            if (! $destinationAreaId) {
-                Log::info('biteship.rates_skip', ['reason' => 'tujuan tak dikenal Maps API', 'address' => $candidates]);
+            // 2) Tujuan: kode pos alamat pelanggan (wajib untuk tarif).
+            $destinationPostal = trim((string) ($address['postal_code'] ?? ''));
+            if (! preg_match('/^\d{5}$/', $destinationPostal)) {
+                Log::info('biteship.rates_skip', ['reason' => 'kode pos tujuan tidak valid', 'postal_code' => $destinationPostal]);
 
                 return [];
             }
 
-            // 2b) Asal: area_id dari alamat gudang (Pengaturan > Alamat Toko).
-            // PENTING: tanpa origin_area_id, Biteship tak bisa menentukan
-            // zona asal dan mengembalikan tarif statis Rp56.000 utk semua
-            // rute; dgn asal yang jelas, tarif zona asli terpakai
-            // (terverifikasi: JNE Reguler Jaktim → Jaktim = Rp9.000).
+            // 2b) Zona asal gudang dikenali Maps API? (di-cache 24 jam) — hanya
+            // untuk memutuskan perlu tidaknya gerbang kewajaran di bawah.
             $originAreaId = $this->originAreaId($http, $base);
 
             // 3) Kurir aktif dari pengaturan ekspedisi → kode Biteship (huruf kecil).
@@ -162,14 +143,11 @@ class ShippingService
                 $couriers = 'jne,sicepat,jnt,anteraja,tiki';
             }
 
-            // 4) DUA permintaan tarif — temuan penting perilaku Biteship:
-            //  - berbasis AREA (origin/destination_area_id): tarif zona
-            //    (JNE Reguler jauh lebih murah) tapi MENAWARKAN SEDIKIT KURIR
-            //    (hanya JNE);
-            //  - berbasis KODE POS (origin/destination_postal_code string):
-            //    KURIR LENGKAP (J&T, SiCepat, Anteraja, TIKI …) dgn tarif
-            //    umum. Hasil digabung — tarif zona diprioritaskan utk layanan
-            //    yang tersedia, layanan lain diambil dari tarif umum.
+            // 4) Tarif berbasis KODE POS — sama dengan dasar penagihan saat
+            //    booking kurir (BiteshipBooking memakai kode pos asal/tujuan).
+            //    Permintaan berbasis area_id dihapus: dari gudang Kediri ia
+            //    mengembalikan JNE Reguler Rp9.000 untuk SEMUA kota (Medan
+            //    seharusnya Rp57.000) dan sebelumnya menimpa tarif kode pos.
             $item = [[
                 'name' => 'Paket Cap Bunga Matahari',
                 'quantity' => 1,
@@ -177,16 +155,7 @@ class ShippingService
                 'category' => 'fashion',
             ]];
 
-            $panggilanZona = $http->post($base.'/v1/rates/couriers', [
-                'origin_postal_code' => (int) StoreOrigin::postalCode(),
-                'origin_area_id' => $originAreaId,
-                'destination_area_id' => $destinationAreaId,
-                'couriers' => $couriers,
-                'items' => $item,
-            ] + ($originLat !== null ? ['origin_latitude' => $originLat, 'origin_longitude' => $originLng] : []));
-
-            $destinationPostal = trim((string) ($address['postal_code'] ?? ''));
-            $panggilanLengkap = $http->post($base.'/v1/rates/couriers', [
+            $respons = $http->post($base.'/v1/rates/couriers', [
                 // Kode pos dikirim sebagai string (permintaan API menolak angka).
                 'origin_postal_code' => StoreOrigin::postalCode(),
                 'destination_postal_code' => $destinationPostal,
@@ -194,26 +163,20 @@ class ShippingService
                 'items' => $item,
             ] + ($originLat !== null ? ['origin_latitude' => $originLat, 'origin_longitude' => $originLng] : []));
 
-            if (! $panggilanZona->ok() && ! $panggilanLengkap->ok()) {
-                // Termasuk "No sufficient balance" — biarkan fallback flat
-                // sampai saldo Biteship di-top-up.
+            if (! $respons->ok()) {
+                // Termasuk saldo habis (402) — fallback flat sampai top-up.
                 Log::warning('biteship.rates_failed', [
-                    'zona' => $panggilanZona->status(),
-                    'lengkap' => $panggilanLengkap->status(),
-                    'body' => \Illuminate\Support\Str::limit($panggilanLengkap->body(), 300),
+                    'status' => $respons->status(),
+                    'body' => \Illuminate\Support\Str::limit($respons->body(), 300),
                 ]);
 
                 return [];
             }
 
             $digabung = [];
-            foreach ([$panggilanLengkap, $panggilanZona] as $respons) {
-                foreach (($respons->ok() ? ($respons->json('pricing') ?? []) : []) as $p) {
-                    // Kunci: kode kurir bila ada, kalau tidak pakai nama.
-                    $kode = strtolower(trim((string) ($p['courier_code'] ?? $p['courier_name'] ?? '')));
-                    $kunci = $kode.'|'.strtolower((string) ($p['courier_service_name'] ?? ''));
-                    $digabung[$kunci] = $p; // zona (terakhir) menimpa tarif umum
-                }
+            foreach ($respons->json('pricing') ?? [] as $p) {
+                $kode = strtolower(trim((string) ($p['courier_code'] ?? $p['courier_name'] ?? '')));
+                $digabung[$kode.'|'.strtolower((string) ($p['courier_service_name'] ?? ''))] = $p;
             }
 
             $rates = collect($digabung)

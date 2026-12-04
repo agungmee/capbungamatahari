@@ -127,25 +127,16 @@ it('tidak menawarkan kurir tanpa tarif lokal (base dan per kg nol) saat fallback
         ->and($couriers)->toContain('JNE');
 });
 
-it('mengirim origin_area_id gudang agar biteship mengembalikan tarif zona', function () {
+it('meminta tarif berdasarkan kode pos gudang & tujuan (dasar penagihan booking)', function () {
     aturKoordinatToko();
-    \App\Models\Setting::put('store_district', 'Pulo Gadung');
-    \App\Models\Setting::put('store_city', 'Jakarta Timur');
-    \App\Models\Setting::put('store_province', 'DKI Jakarta');
     \Illuminate\Support\Facades\Cache::flush();
 
     Http::fake([
-        // Asal (Pulo Gadung) vs tujuan (Sawangan) memakai id berbeda.
-        'api.biteship.com/v1/maps/areas*Pulo*' => Http::response([
-            'areas' => [['id' => 'AREA-ASAL', 'name' => 'Pulo Gadung, Jakarta Timur']],
-        ]),
-        'api.biteship.com/v1/maps/areas*' => Http::response([
-            'areas' => [['id' => 'AREA-TUJUAN', 'name' => 'Sawangan, Depok']],
-        ]),
+        'api.biteship.com/v1/maps/areas*' => Http::response(['areas' => [['id' => 'AREA-ASAL']]]),
         'api.biteship.com/v1/rates/couriers' => Http::response([
             'success' => true,
             'pricing' => [
-                ['courier_name' => 'JNE', 'courier_service_name' => 'Reguler', 'price' => 9000, 'shipment_duration_range' => 1, 'shipment_duration_unit' => 'days'],
+                ['courier_name' => 'JNE', 'courier_service_name' => 'Reguler', 'price' => 57000, 'shipment_duration_range' => 3, 'shipment_duration_unit' => 'days'],
             ],
         ], 200),
     ]);
@@ -155,19 +146,14 @@ it('mengirim origin_area_id gudang agar biteship mengembalikan tarif zona', func
         'total_weight_gram' => 500,
     ])->assertStatus(200);
 
-    Http::assertSent(function ($request) {
-        // Panggilan "lengkap" (kode pos) tidak membawa area — cocokkan
-        // hanya panggilan zona.
-        return str_contains($request->url(), '/v1/rates/couriers')
-            && ($request['origin_area_id'] ?? null) === 'AREA-ASAL'
-            && ($request['destination_area_id'] ?? null) === 'AREA-TUJUAN';
-    });
+    // Satu permintaan tarif, berbasis kode pos — tanpa area_id.
+    Http::assertSentCount(2); // 1x maps (zona asal, di-cache) + 1x rates
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/v1/rates/couriers')
+        && $request['origin_postal_code'] === '13260'
+        && $request['destination_postal_code'] === '16511'
+        && ! isset($request['destination_area_id']));
 
-    // Tarif zona wajar (9.000 <= 2,5 x flat 13.000) dipertahankan apa adanya.
-    $jne = collect($response->json('data'))->first(
-        fn ($r) => strcasecmp($r['courier'], 'JNE') === 0 && strcasecmp($r['service'], 'Reguler') === 0
-    );
-    expect($jne)->not->toBeNull()->and($jne['cost'])->toBe(9000);
+    expect(collect($response->json('data'))->firstWhere('service', 'Reguler')['cost'])->toBe(57000);
 
     \Illuminate\Support\Facades\Cache::flush();
 });
@@ -198,23 +184,14 @@ it('memetakan nama kurir J&T ke kode resmi biteship jnt', function () {
     \Illuminate\Support\Facades\Cache::flush();
 });
 
-it('menggabung tarif zona (area) dgn kurir lengkap (kode pos) — J&T ikut tampil', function () {
+it('menampilkan semua kurir dari tarif kode pos (J&T, SiCepat ikut)', function () {
     aturKoordinatToko();
-    \App\Models\Setting::put('store_postal_code', '61174');
 
     Http::fake(function ($request) {
         if (str_contains($request->url(), '/maps/areas')) {
             return Http::response(['areas' => [['id' => 'AREA-X']]], 200);
         }
-        $body = $request->data();
-        if (! empty($body['destination_area_id'])) {
-            return Http::response([
-                'success' => true,
-                'pricing' => [
-                    ['courier_name' => 'JNE', 'courier_service_name' => 'Reguler', 'price' => 9000, 'shipment_duration_range' => 2, 'shipment_duration_unit' => 'days'],
-                ],
-            ], 200);
-        }
+
         return Http::response([
             'success' => true,
             'pricing' => [
@@ -225,20 +202,14 @@ it('menggabung tarif zona (area) dgn kurir lengkap (kode pos) — J&T ikut tampi
         ], 200);
     });
 
-    $response = postJson('/api/v1/shipping/rates', [
+    $data = collect(postJson('/api/v1/shipping/rates', [
         'address' => validAddress(),
         'total_weight_gram' => 500,
-    ])->assertStatus(200);
+    ])->assertStatus(200)->json('data'));
 
-    $data = collect($response->json('data'));
-    $jne = $data->first(fn ($r) => strcasecmp($r['courier'], 'JNE') === 0 && stripos($r['service'], 'reguler') !== false);
-    $jnt = $data->first(fn ($r) => str_contains(strtolower($r['courier']), 'j&t') || strtolower($r['courier']) === 'jnt');
-    $sicepat = $data->first(fn ($r) => str_contains(strtolower($r['courier']), 'sicepat'));
-
-    // Tarif zona menang utk JNE; kurir lain dari tarif umum (kode pos).
-    expect($jne)->not->toBeNull()->and($jne['cost'])->toBe(9000)
-        ->and($jnt)->not->toBeNull()->and($jnt['cost'])->toBe(15000)
-        ->and($sicepat)->not->toBeNull()->and($sicepat['cost'])->toBe(14000);
+    expect($data->firstWhere('courier', 'JNE')['cost'])->toBe(19000)
+        ->and($data->firstWhere('courier', 'J&T')['cost'])->toBe(15000)
+        ->and($data->firstWhere('courier', 'SiCepat')['cost'])->toBe(14000);
 
     \Illuminate\Support\Facades\Cache::flush();
 });
