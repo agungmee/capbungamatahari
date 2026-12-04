@@ -11,7 +11,6 @@ const props = withDefaults(
   { title: 'Cap Bunga Matahari', back: false, subtitle: '', search: true },
 );
 
-const router = useRouter();
 
 // Halaman berjudul (back) menaruh judul di baris utama + pencarian di baris
 // kedua; halaman tanpa judul (beranda) menaruh pencarian di baris utama —
@@ -20,10 +19,7 @@ const router = useRouter();
 const showTitle = computed(() => Boolean(props.back && props.title));
 const searchInMainRow = computed(() => props.search && !showTitle.value);
 
-function goBack() {
-  if (window.history.length > 1) router.back();
-  else router.push('/');
-}
+const goBack = useGoBack();
 </script>
 
 <template>

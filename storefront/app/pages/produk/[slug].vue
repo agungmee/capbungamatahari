@@ -188,13 +188,9 @@ const waHref = computed(() => {
 
 /* Bar atas mengambang (mobile): transparan di atas foto, berubah jadi bar
    putih berjudul setelah foto lewat — tombol kembali selalu terjangkau. */
-const router = useRouter();
 const scrolledPastImage = ref(false);
 
-function goBack(): void {
-  if (window.history.length > 1) router.back();
-  else router.push('/');
-}
+const goBack = useGoBack();
 
 function onWindowScroll(): void {
   const h = galleryScroll.value?.clientHeight ?? window.innerWidth;

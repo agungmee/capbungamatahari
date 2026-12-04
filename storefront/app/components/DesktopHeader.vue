@@ -14,7 +14,6 @@ const props = withDefaults(
   { title: 'Cap Bunga Matahari', back: false },
 );
 
-const router = useRouter();
 const cart = useCartStore();
 
 const scrolled = ref(false);
@@ -42,10 +41,7 @@ onMounted(() => {
   onBeforeUnmount(() => window.removeEventListener('scroll', onScroll));
 });
 
-function goBack() {
-  if (window.history.length > 1) router.back();
-  else router.push('/');
-}
+const goBack = useGoBack();
 
 function onSearch() {
   const q = query.value.trim();
