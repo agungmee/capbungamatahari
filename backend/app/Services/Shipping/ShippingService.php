@@ -230,7 +230,15 @@ class ShippingService
                 ->values()
                 ->all();
 
-            return $this->sanityFilter($rates, $address, $totalWeightGram);
+            // Gerbang kewajaran hanya bila zona asal TIDAK terdeteksi: tanpa
+            // origin_area_id Biteship bisa mengembalikan tarif statis (mis.
+            // Rp56.000 untuk semua rute). Dengan zona asal yang jelas, tarif
+            // Biteship adalah ongkos riil — menggantinya dengan tarif flat
+            // membuat toko menanggung selisih (Kediri → Medan JNE Rp57.000
+            // sempat tampil Rp9.000).
+            return $originAreaId === null
+                ? $this->sanityFilter($rates, $address, $totalWeightGram)
+                : $rates;
         } catch (\Throwable $e) {
             Log::warning('biteship.rates_exception', ['error' => $e->getMessage()]);
 

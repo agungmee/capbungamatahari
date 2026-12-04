@@ -19,14 +19,21 @@ function aturKoordinatToko(): void
     \App\Models\Setting::put('store_longitude', 106.9166);
 }
 
-function fakeBiteshipAnomali(): void
+function fakeBiteshipAnomali(bool $originAreaKnown = false): void
 {
     aturKoordinatToko();
 
     Http::fake([
-        'api.biteship.com/v1/maps/areas*' => Http::response([
-            'areas' => [['id' => 'IDNP6IDNC148IDND841', 'name' => 'Pancoran, Jakarta Selatan, DKI Jakarta. 12740']],
-        ]),
+        // Zona asal (alamat gudang) tak dikenal Maps API kecuali diminta —
+        // kondisi yang dulu memicu tarif statis Rp56.000 untuk semua rute.
+        'api.biteship.com/v1/maps/areas*' => function ($request) use ($originAreaKnown) {
+            $origin = str_contains((string) ($request['keyword'] ?? ''), 'Pulo Gadung')
+                || in_array($request['keyword'] ?? '', ['Jakarta Timur', 'DKI Jakarta'], true);
+
+            return Http::response(['areas' => $origin && ! $originAreaKnown ? [] : [
+                ['id' => 'IDNP6IDNC148IDND841', 'name' => 'Pancoran, Jakarta Selatan, DKI Jakarta. 12740'],
+            ]]);
+        },
         'api.biteship.com/v1/rates/couriers' => Http::response([
             'success' => true,
             'pricing' => [
@@ -53,6 +60,22 @@ it('membuang tarif biteship yang tak wajar dan memakai tarif flat lokal', functi
     );
     expect($reguler)->not->toBeNull()
         ->and($reguler['cost'])->toBe(13000); // 9.000 + 4.000 × 1 kg (flat)
+});
+
+it('memakai tarif biteship apa adanya bila zona asal gudang diketahui (rute jauh)', function () {
+    makeShippingRates();
+    fakeBiteshipAnomali(originAreaKnown: true);
+
+    $response = postJson('/api/v1/shipping/rates', [
+        'address' => validAddress(),
+        'total_weight_gram' => 1000,
+    ])->assertStatus(200);
+
+    // Tarif riil (mis. Kediri → Medan) tidak boleh diganti tarif flat murah.
+    $reguler = collect($response->json('data'))->first(
+        fn ($r) => strcasecmp($r['courier'], 'JNE') === 0 && strcasecmp($r['service'], 'Reguler') === 0
+    );
+    expect($reguler['cost'])->toBe(56000);
 });
 
 it('mempercayai tarif biteship yang masih wajar', function () {
