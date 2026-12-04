@@ -186,6 +186,27 @@ const waHref = computed(() => {
   return `https://wa.me/${config.public.waNumber}?text=${encodeURIComponent(text)}`;
 });
 
+/* Bar atas mengambang (mobile): transparan di atas foto, berubah jadi bar
+   putih berjudul setelah foto lewat — tombol kembali selalu terjangkau. */
+const router = useRouter();
+const scrolledPastImage = ref(false);
+
+function goBack(): void {
+  if (window.history.length > 1) router.back();
+  else router.push('/');
+}
+
+function onWindowScroll(): void {
+  const h = galleryScroll.value?.clientHeight ?? window.innerWidth;
+  scrolledPastImage.value = window.scrollY > h - 72;
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onWindowScroll, { passive: true });
+  onWindowScroll();
+});
+onUnmounted(() => window.removeEventListener('scroll', onWindowScroll));
+
 const images = computed(() => {
   const p = product.value;
   if (!p) return [];
@@ -205,11 +226,38 @@ const images = computed(() => {
 
 <template>
   <div class="pb-40">
-    <AppHeader :back="true" :title="product?.name ?? 'Produk'" />
+    <!-- Bar atas mobile: tombol kembali & wishlist mengambang di atas foto -->
+    <div
+      class="fixed inset-x-0 top-0 z-40 mx-auto flex w-full max-w-[520px] items-center gap-2 px-3 pb-2 transition-colors duration-200 lg:hidden"
+      :class="scrolledPastImage ? 'bg-surface/95 shadow-card backdrop-blur' : 'bg-transparent'"
+      style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem)"
+    >
+      <button
+        class="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 shadow-card backdrop-blur focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none"
+        aria-label="Kembali"
+        @click="goBack"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2925" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+      </button>
+      <p
+        class="heading-font min-w-0 flex-1 truncate text-[16px] font-700 text-ink transition-opacity duration-200"
+        :class="scrolledPastImage ? 'opacity-100' : 'opacity-0'"
+        :aria-hidden="!scrolledPastImage"
+      >{{ product?.name }}</p>
+      <button
+        v-if="product"
+        class="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/90 shadow-card backdrop-blur"
+        aria-label="Wishlist"
+        :aria-pressed="wish.has(product.id)"
+        @click="toggleWish"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" :class="{ pop: wishPopped }" :fill="wish.has(product.id) ? '#E2574C' : 'none'" stroke="#E2574C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+      </button>
+    </div>
 
-    <div v-if="loading" class="p-3">
-      <div class="shimmer aspect-square w-full rounded-lg" />
-      <div class="mt-4 space-y-2"><div class="shimmer h-4 w-3/4 rounded" /><div class="shimmer h-6 w-1/2 rounded" /></div>
+    <div v-if="loading" class="lg:p-3">
+      <div class="shimmer aspect-square w-full lg:rounded-lg" />
+      <div class="mt-4 space-y-2 px-3"><div class="shimmer h-4 w-3/4 rounded" /><div class="shimmer h-6 w-1/2 rounded" /></div>
     </div>
 
     <template v-else-if="product">
@@ -229,14 +277,15 @@ const images = computed(() => {
           />
         </div>
         <button
-          class="tap absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-card"
+          class="tap absolute right-3 top-3 hidden h-10 w-10 lg:flex items-center justify-center rounded-full bg-white/90 shadow-card"
           :aria-label="'Wishlist'"
           :aria-pressed="wish.has(product.id)"
           @click="toggleWish"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" :class="{ pop: wishPopped }" :fill="wish.has(product.id) ? '#E2574C' : 'none'" stroke="#E2574C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
         </button>
-        <span v-if="product.discount_percent > 0" class="absolute left-3 top-3 rounded-full bg-danger px-2.5 py-1 text-[12px] font-700 text-white">-{{ product.discount_percent }}%</span>
+        <span v-if="images.length > 1" class="absolute bottom-3 right-3 rounded-full bg-ink/60 px-2.5 py-0.5 text-[12px] font-600 text-white tabular-nums backdrop-blur">{{ activeImage + 1 }}/{{ images.length }}</span>
+        <span v-if="product.discount_percent > 0" class="absolute bottom-3 left-3 rounded-full lg:bottom-auto lg:top-3 bg-danger px-2.5 py-1 text-[12px] font-700 text-white">-{{ product.discount_percent }}%</span>
       </div>
 
       <!-- Thumbnail -->
@@ -351,6 +400,6 @@ const images = computed(() => {
       </div>
     </template>
 
-    <EmptyState v-else icon="box" title="Produk tidak ditemukan" description="Produk mungkin sudah tidak tersedia." action-label="Ke beranda" action-to="/" />
+    <EmptyState v-else class="pt-16 lg:pt-0" icon="box" title="Produk tidak ditemukan" description="Produk mungkin sudah tidak tersedia." action-label="Ke beranda" action-to="/" />
   </div>
 </template>
