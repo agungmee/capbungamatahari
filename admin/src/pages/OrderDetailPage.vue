@@ -131,8 +131,29 @@ watch(
   },
 );
 
+const labelEl = ref<HTMLElement | null>(null);
+
+/**
+ * Cetak tepat satu lembar 100×150 mm: salinan label (barcode sudah
+ * ter-render) dipindah ke akar khusus cetak di luar modal & aplikasi, lalu
+ * semua elemen lain disembunyikan (display:none — tidak memakan halaman).
+ */
 function cetakLabel() {
+  if (!labelEl.value) return;
+  const root = document.createElement('div');
+  root.id = 'label-print-root';
+  root.appendChild(labelEl.value.cloneNode(true));
+  document.body.appendChild(root);
+  document.body.classList.add('printing-label');
+  const cleanup = () => {
+    document.body.classList.remove('printing-label');
+    root.remove();
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
   window.print();
+  // Sebagian browser tidak memicu afterprint — bersihkan setelah dialog.
+  setTimeout(cleanup, 1000);
 }
 
 /* ---------- Tracking pengiriman ---------- */
@@ -431,7 +452,7 @@ onMounted(() => {
             </div>
             <div v-if="order.shipment" class="mt-4 space-y-3 text-sm">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="section-title">Pengiriman</p>
+                <p class="section-title">Resi &amp; Tracking</p>
                 <span class="rounded-full bg-teal/10 px-2.5 py-1 text-xs font-semibold text-teal-dark">
                   {{ SHIPMENT_STATUS_LABELS[order.shipment.status] ?? order.shipment.status }}
                 </span>
@@ -538,7 +559,7 @@ onMounted(() => {
         @close="labelModal.open = false"
       >
         <div class="flex justify-center">
-          <div class="label-cetak flex h-[150mm] w-[100mm] flex-col overflow-hidden border border-black bg-white p-[4mm] text-black">
+          <div ref="labelEl" class="label-cetak flex h-[150mm] w-[100mm] flex-col overflow-hidden border border-black bg-white p-[4mm] text-black">
             <!-- Kurir & layanan -->
             <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-[2mm]">
               <div class="min-w-0">
@@ -619,28 +640,36 @@ onMounted(() => {
 <style>
 /* Cetak label pengiriman: hanya kartu label yang ikut tercetak,
    ukuran 100×150 mm (stiker label kurir umum). */
+#label-print-root {
+  display: none;
+}
 @media print {
-  body * {
-    visibility: hidden !important;
+  @page {
+    size: 100mm 150mm;
+    margin: 0;
   }
-  .label-cetak,
-  .label-cetak * {
-    visibility: visible !important;
+  html,
+  body.printing-label {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
   }
-  .label-cetak {
-    position: fixed;
-    left: 0;
-    top: 0;
+  body.printing-label > *:not(#label-print-root) {
+    display: none !important;
+  }
+  body.printing-label #label-print-root {
+    display: block;
+  }
+  #label-print-root .label-cetak {
     width: 100mm !important;
     height: 150mm !important;
     border: none !important;
     box-shadow: none !important;
+    overflow: hidden;
+    page-break-after: avoid;
+    break-after: avoid;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-  @page {
-    size: 100mm 150mm;
-    margin: 0;
   }
 }
 </style>
