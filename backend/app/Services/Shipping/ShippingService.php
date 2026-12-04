@@ -183,6 +183,10 @@ class ShippingService
                 ->map(fn (array $p) => [
                     'courier' => (string) ($p['courier_name'] ?? strtoupper((string) ($p['courier_code'] ?? ''))),
                     'service' => (string) ($p['courier_service_name'] ?? ''),
+                    // Kode resmi Biteship — ikut tersimpan di shipping_snapshot
+                    // sehingga booking memesan layanan yang persis dipilih.
+                    'courier_code' => strtolower((string) ($p['courier_code'] ?? '')),
+                    'service_code' => strtolower((string) ($p['courier_service_code'] ?? '')),
                     'cost' => (int) ($p['price'] ?? 0),
                     'etd_days' => (int) (($p['shipment_duration_range'] ?? 1) > 0 && str_contains(strtolower((string) ($p['shipment_duration_unit'] ?? 'days')), 'hour')
                         ? 1

@@ -33,17 +33,22 @@ final class BiteshipBooking
     /**
      * Pesan pengiriman untuk satu pesanan; kembalikan nomor & id Biteship.
      *
-     * @return array{biteship_order_id: string, waybill_id: string, tracking_id: string}
+     * @return array{biteship_order_id: string, waybill_id: string, tracking_id: string, courier_code: string, service_code: string, price: ?int, status: string}
      *
      * @throws \RuntimeException bila kurir tidak didukung atau API menolak
      */
     public function bookForOrder(Order $order): array
     {
         $snapshot = $order->shipping_snapshot ?? [];
-        [$company, $type] = $this->courierCodes(
-            (string) ($snapshot['courier'] ?? ''),
-            (string) ($snapshot['service'] ?? ''),
-        );
+        // Kode resmi dari tarif Biteship saat checkout diutamakan (layanan
+        // persis yang dibayar pelanggan, mis. JNE YES bukan REG); pesanan
+        // lama / tarif flat jatuh ke pemetaan nama.
+        [$company, $type] = ! empty($snapshot['courier_code']) && ! empty($snapshot['service_code'])
+            ? [(string) $snapshot['courier_code'], (string) $snapshot['service_code']]
+            : $this->courierCodes(
+                (string) ($snapshot['courier'] ?? ''),
+                (string) ($snapshot['service'] ?? ''),
+            );
 
         $this->assertRealOrigin();
 
@@ -75,14 +80,21 @@ final class BiteshipBooking
 
         $data = $response->json();
 
-        if (! $response->successful() || empty($data['id']) || empty($data['courier']['waybill_id'])) {
+        // Pesanan kurir sah bila id Biteship ada. Resi (waybill) untuk
+        // sebagian kurir baru terbit setelah dijemput — datang lewat webhook
+        // order.waybill_id, jadi boleh kosong di sini.
+        if (! $response->successful() || empty($data['id'])) {
             throw new \RuntimeException($this->errorMessage($data, $response->status()));
         }
 
         return [
             'biteship_order_id' => (string) $data['id'],
-            'waybill_id' => (string) $data['courier']['waybill_id'],
+            'waybill_id' => (string) ($data['courier']['waybill_id'] ?? ''),
             'tracking_id' => (string) ($data['courier']['tracking_id'] ?? ''),
+            'courier_code' => $company,
+            'service_code' => $type,
+            'price' => isset($data['price']) ? (int) $data['price'] : null,
+            'status' => (string) ($data['status'] ?? 'confirmed'),
         ];
     }
 

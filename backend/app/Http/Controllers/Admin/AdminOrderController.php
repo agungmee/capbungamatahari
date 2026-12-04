@@ -170,22 +170,31 @@ class AdminOrderController extends Controller
             return $this->fail('Booking pengiriman gagal: '.$e->getMessage(), 422);
         }
 
-        Shipment::create([
+        $shipment = Shipment::create([
             'order_id' => $order->id,
             'courier' => (string) ($order->shipping_snapshot['courier'] ?? ''),
             'service' => (string) ($order->shipping_snapshot['service'] ?? ''),
-            'tracking_number' => $booking['waybill_id'],
+            'courier_code' => $booking['courier_code'],
+            'service_code' => $booking['service_code'],
+            'tracking_number' => $booking['waybill_id'] !== '' ? $booking['waybill_id'] : null,
             'biteship_order_id' => $booking['biteship_order_id'],
-            'biteship_tracking_id' => $booking['tracking_id'],
+            'biteship_tracking_id' => $booking['tracking_id'] !== '' ? $booking['tracking_id'] : null,
+            'biteship_price' => $booking['price'],
             'status' => 'menunggu',
         ]);
+        $shipment->recordEvent($booking['status'] ?: 'confirmed', 'menunggu', 'Kurir dipesan lewat Biteship.');
+        if ($booking['waybill_id'] !== '') {
+            $shipment->recordEvent('waybill', null, 'Resi '.$booking['waybill_id']);
+        }
 
         try {
             $this->orders->transition(
                 $order,
                 'diproses',
                 $request->user()->id,
-                'Diproses otomatis; pengiriman dibooking di Biteship (resi '.$booking['waybill_id'].').'
+                $booking['waybill_id'] !== ''
+                    ? 'Diproses otomatis; pengiriman dibooking di Biteship (resi '.$booking['waybill_id'].').'
+                    : 'Diproses otomatis; pengiriman dibooking di Biteship (resi menyusul saat kurir menjemput).'
             );
         } catch (\DomainException $e) {
             return $this->fail($e->getMessage(), 409);

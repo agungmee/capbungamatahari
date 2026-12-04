@@ -39,5 +39,12 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Tes tidak bergantung pada .env lokal (kunci Biteship/rekening asli) -->
+        <env name="SHIPPING_DRIVER" value="flat"/>
+        <env name="BITE_API_TOKEN" value=""/>
+        <env name="BITE_WEBHOOK_SECRET" value=""/>
+        <env name="PAYMENT_ACCOUNT_NUMBER" value=""/>
+        <env name="PAYMENT_QRIS_PATH" value=""/>
+        <env name="PAYMENT_QRIS_SHA256" value=""/>
     </php>
 </phpunit>

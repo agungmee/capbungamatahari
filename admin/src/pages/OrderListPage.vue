@@ -16,7 +16,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import PaginationNav from '@/components/ui/PaginationNav.vue';
 import SkeletonRows from '@/components/ui/SkeletonRows.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
-import { PAYMENT_LABELS, formatDateTime, formatRupiah } from '@cbm/shared';
+import { PAYMENT_LABELS, formatDateTime, formatRupiah, SHIPMENT_STATUS_LABELS } from '@cbm/shared';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -350,7 +350,7 @@ onMounted(load);
                 <th class="th">Tanggal</th>
                 <th class="th">Pelanggan</th>
                 <th class="th">Metode Bayar</th>
-                <th class="th">Ekspedisi</th>
+                <th class="th">Ekspedisi / Resi</th>
                 <th class="th">Status</th>
                 <th v-if="pricesVisible" class="th">Total</th>
                 <th class="th text-right">Aksi</th>
@@ -377,12 +377,23 @@ onMounted(load);
                 <td class="td">
                   {{ order.payment ? (PAYMENT_LABELS[order.payment.method] ?? '—') : '—' }}
                 </td>
-                <td class="td whitespace-nowrap">
-                  {{
-                    order.shipping
-                      ? `${order.shipping.courier} ${order.shipping.service}`
-                      : order.shipment?.courier ?? '—'
-                  }}
+                <td class="td">
+                  <p class="whitespace-nowrap">
+                    {{
+                      order.shipping
+                        ? `${order.shipping.courier} ${order.shipping.service}`
+                        : order.shipment?.courier ?? '—'
+                    }}
+                  </p>
+                  <template v-if="order.shipment">
+                    <p v-if="order.shipment.tracking_number" class="font-mono text-xs font-semibold text-ink">
+                      {{ order.shipment.tracking_number }}
+                    </p>
+                    <p v-else class="text-xs text-warn">Menunggu resi</p>
+                    <p class="text-[11px] text-muted">
+                      {{ SHIPMENT_STATUS_LABELS[order.shipment.status] ?? order.shipment.status }}
+                    </p>
+                  </template>
                 </td>
                 <td class="td">
                   <div class="flex flex-col items-start gap-1">

@@ -245,11 +245,35 @@ export interface Order {
   shipment: {
     courier: string; service: string; tracking_number: string | null; status: string;
     shipped_at: string | null; delivered_at: string | null; tracking_url: string | null;
+    /** Riwayat tracking dari webhook Biteship, urut lama → baru. */
+    events?: ShipmentEvent[];
+    /** Hanya admin: ongkos kurir aktual dari Biteship & kode layanan. */
+    biteship_order_id?: string | null;
+    biteship_price?: number | null;
+    courier_code?: string | null;
+    service_code?: string | null;
   } | null;
   timeline: OrderTimelineEntry[];
   voucher_code: string | null;
   notes: string | null;
 }
+
+export interface ShipmentEvent {
+  /** Status mentah Biteship (snake_case) atau "waybill". */
+  status: string;
+  label: string;
+  note: string | null;
+  occurred_at: string;
+}
+
+/** Label status pengiriman lokal (shipments.status). */
+export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
+  menunggu: 'Menunggu dijemput',
+  dikirim: 'Dijemput kurir',
+  dalam_perjalanan: 'Dalam perjalanan',
+  diterima: 'Diterima',
+  terkendala: 'Terkendala',
+};
 
 export interface User {
   id: number;

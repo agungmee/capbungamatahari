@@ -168,12 +168,13 @@ it('acknowledges unknown waybills and non-tracking events without effect', funct
     postJson(biteshipUrl(BiteshipWebhook::secretPath()), $unknown)
         ->assertStatus(200)->assertJsonPath('data.matched', false);
 
-    // order.price: perubahan biaya saja → acknowledge tanpa efek
+    // order.price untuk resi yang dikenal -> ongkos aktual tersimpan.
     postJson(biteshipUrl(BiteshipWebhook::secretPath()), [
         'event' => 'order.price',
         'order_id' => 'x', 'price' => 15000, 'status' => 'picked',
         'courier_waybill_id' => biteshipWaybill(),
-    ])->assertStatus(200)->assertJsonPath('data.matched', false);
+    ])->assertStatus(200)->assertJsonPath('data.matched', true);
+    expect(Shipment::where('tracking_number', biteshipWaybill())->value('biteship_price'))->toBe(15000);
 
     // Event asing → ignored
     postJson(biteshipUrl(BiteshipWebhook::secretPath()), ['event' => 'courier.assigned', 'order_id' => 'x'])
@@ -270,3 +271,36 @@ it('maps snake_case statuses as sent by the real Biteship webhook', function (st
     ['on_hold', 'terkendala'],
     ['courier_not_found', 'terkendala'],
 ]);
+
+it('records every tracking step as a timeline event, without duplicates', function () {
+    $order = shippedOrder('menunggu');
+    Order::where('id', $order->id)->update(['status' => 'diproses']);
+    $url = biteshipUrl(BiteshipWebhook::secretPath());
+
+    foreach (['picked', 'in_transit', 'in_transit', 'dropping_off', 'delivered'] as $status) {
+        postJson($url, biteshipStatusPayload($status) + ['courier_driver_name' => 'Pak Budi'])->assertStatus(200);
+    }
+
+    $shipment = Shipment::where('order_id', $order->id)->first();
+    expect($shipment->events()->pluck('biteship_status')->all())
+        ->toBe(['picked', 'in_transit', 'dropping_off', 'delivered'])
+        ->and($shipment->events()->first()->note)->toBe('Kurir: Pak Budi')
+        ->and($order->fresh()->status)->toBe('selesai');
+});
+
+it('fills the resi when order.waybill_id arrives after booking', function () {
+    $order = shippedOrder('menunggu');
+    Shipment::where('order_id', $order->id)->update(['tracking_number' => null, 'biteship_order_id' => 'bshp-777']);
+
+    postJson(biteshipUrl(BiteshipWebhook::secretPath()), [
+        'event' => 'order.waybill_id',
+        'order_id' => 'bshp-777',
+        'courier_waybill_id' => 'JNE-RESI-BARU',
+        'courier_tracking_id' => 'TRK-777',
+    ])->assertStatus(200)->assertJsonPath('data.matched', true);
+
+    $shipment = Shipment::where('order_id', $order->id)->first();
+    expect($shipment->tracking_number)->toBe('JNE-RESI-BARU')
+        ->and($shipment->biteship_tracking_id)->toBe('TRK-777')
+        ->and($shipment->events()->where('biteship_status', 'waybill')->count())->toBe(1);
+});

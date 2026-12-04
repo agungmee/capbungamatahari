@@ -226,6 +226,8 @@ export interface AdminOrder extends Omit<Order, 'payment'> {
   payment: AdminOrderPayment | null;
   /** Log order_status_logs (actor + waktu); fallback ke Order.timeline. */
   logs?: AdminOrderLog[];
+  /** Berat total barang (gram) — untuk label pengiriman. */
+  total_weight_gram?: number;
   customer?: { id?: number; name?: string; phone?: string | null } | null;
 }
 

@@ -119,12 +119,22 @@ async function buyAgain() {
             </div>
           </div>
 
-          <!-- Resi -->
-          <div v-if="order.shipment?.tracking_number" class="mt-1 rounded-md border border-line p-3">
+          <!-- Pengiriman -->
+          <div v-if="order.shipment" class="mt-1 rounded-md border border-line p-3">
             <div class="flex items-center justify-between">
-              <div><p class="text-[11px] text-muted">{{ order.shipment.courier.toUpperCase() }} · Resi</p><p class="heading-font text-[15px] font-700 text-ink tabular-nums">{{ order.shipment.tracking_number }}</p></div>
-              <CopyButton :value="order.shipment.tracking_number" />
+              <div>
+                <p class="text-[11px] text-muted">{{ order.shipment.courier.toUpperCase() }} · Resi</p>
+                <p v-if="order.shipment.tracking_number" class="heading-font text-[15px] font-700 text-ink tabular-nums">{{ order.shipment.tracking_number }}</p>
+                <p v-else class="text-[13px] text-muted">Resi terbit saat kurir menjemput paket</p>
+              </div>
+              <CopyButton v-if="order.shipment.tracking_number" :value="order.shipment.tracking_number" />
             </div>
+            <ol v-if="order.shipment.events?.length" class="mt-3 space-y-2 border-l-2 border-line pl-3">
+              <li v-for="(e, i) in [...order.shipment.events].reverse()" :key="e.occurred_at + e.status">
+                <p class="text-[13px]" :class="i === 0 ? 'font-600 text-ink' : 'text-muted'">{{ e.label }}</p>
+                <p class="text-[11px] text-muted">{{ formatDateTime(e.occurred_at) }}</p>
+              </li>
+            </ol>
             <a
               v-if="order.shipment.tracking_url"
               :href="order.shipment.tracking_url"

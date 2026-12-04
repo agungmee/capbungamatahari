@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import JsBarcode from 'jsbarcode';
 
@@ -14,7 +14,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import UiModal from '@/components/ui/UiModal.vue';
-import { ORDER_STATUS_LABELS, PAYMENT_LABELS, formatDateTime, formatRupiah } from '@cbm/shared';
+import { ORDER_STATUS_LABELS, PAYMENT_LABELS, SHIPMENT_STATUS_LABELS, formatDateTime, formatRupiah } from '@cbm/shared';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -101,7 +101,7 @@ const alamatTujuan = computed(() => {
 const alamatToko = computed(() => {
   const s = store.value;
   if (!s) return '';
-  const alamat = [s.store_address, s.store_city, s.store_province].filter(Boolean).join(', ');
+  const alamat = [s.store_address, s.store_district, s.store_city, s.store_province].filter(Boolean).join(', ');
   const kodePos = (s.store_postal_code ?? '').trim();
   // Hindari kode pos ganda bila sudah tercantum di alamat.
   return kodePos && !alamat.endsWith(kodePos) ? `${alamat} ${kodePos}` : alamat;
@@ -122,7 +122,7 @@ watch(
         format: 'CODE128',
         displayValue: false,
         margin: 0,
-        height: 44,
+        height: 60,
         width: 2,
       });
     } catch {
@@ -134,6 +134,38 @@ watch(
 function cetakLabel() {
   window.print();
 }
+
+/* ---------- Tracking pengiriman ---------- */
+const trackingEvents = computed(() => [...(order.value?.shipment?.events ?? [])].reverse());
+const selisihOngkir = computed(() => {
+  const s = order.value?.shipment;
+  if (!s || s.biteship_price == null || !order.value) return null;
+  return order.value.shipping_cost - s.biteship_price;
+});
+const beratLabel = computed(() => {
+  const g = order.value?.total_weight_gram ?? 0;
+  return g >= 1000 ? `${(g / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg` : `${g} g`;
+});
+
+// Selama pesanan masih di jalan, segarkan diam-diam tiap 60 detik agar
+// update webhook Biteship (resi, status) langsung terlihat.
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+function startAutoRefresh() {
+  stopAutoRefresh();
+  refreshTimer = setInterval(async () => {
+    if (!order.value || !['diproses', 'dikirim'].includes(order.value.status) || document.hidden || labelModal.open) return;
+    try {
+      const { data } = await apiGet<AdminOrder>(`/admin/orders/${route.params.id}`);
+      order.value = data;
+    } catch {
+      /* diam: coba lagi berikutnya */
+    }
+  }, 60_000);
+}
+function stopAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+}
+onBeforeUnmount(stopAutoRefresh);
 
 async function load() {
   loading.value = true;
@@ -153,6 +185,7 @@ async function load() {
 onMounted(() => {
   load();
   loadStore();
+  startAutoRefresh();
 });
 </script>
 
@@ -396,40 +429,66 @@ onMounted(() => {
               </p>
               <p class="text-muted">Estimasi {{ order.shipping.etd_days }} hari</p>
             </div>
-            <div v-if="order.shipment" class="mt-4 space-y-1 text-sm">
-              <p class="section-title">Resi</p>
-              <p>
-                No. Resi:
-                <span class="font-medium text-ink">
-                  {{ order.shipment.tracking_number ?? '—' }}
+            <div v-if="order.shipment" class="mt-4 space-y-3 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="section-title">Pengiriman</p>
+                <span class="rounded-full bg-teal/10 px-2.5 py-1 text-xs font-semibold text-teal-dark">
+                  {{ SHIPMENT_STATUS_LABELS[order.shipment.status] ?? order.shipment.status }}
                 </span>
-              </p>
-              <p>
-                Status resi: <span class="font-medium text-ink">{{ order.shipment.status }}</span>
-              </p>
-              <p v-if="order.shipment.shipped_at" class="text-muted">
-                Dikirim {{ formatDateTime(order.shipment.shipped_at) }}
-              </p>
-              <p v-if="order.shipment.tracking_url" class="pt-1">
+              </div>
+              <div class="rounded-xl border border-line bg-paper p-3">
+                <p class="text-xs text-muted">No. Resi</p>
+                <p v-if="order.shipment.tracking_number" class="font-mono text-base font-bold tracking-wider text-ink">
+                  {{ order.shipment.tracking_number }}
+                </p>
+                <p v-else class="text-sm text-warn">Menunggu resi dari kurir — terisi otomatis lewat Biteship.</p>
+              </div>
+              <dl v-if="pricesVisible && order.shipment.biteship_price != null" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+                <dt class="text-muted">Ongkir dibayar pelanggan</dt>
+                <dd class="text-ink">{{ formatRupiah(order.shipping_cost) }}</dd>
+                <dt class="text-muted">Ditagih Biteship</dt>
+                <dd class="text-ink">
+                  {{ formatRupiah(order.shipment.biteship_price) }}
+                  <span v-if="selisihOngkir !== null && selisihOngkir < 0" class="font-semibold text-bad">
+                    (toko menanggung {{ formatRupiah(-selisihOngkir) }})
+                  </span>
+                </dd>
+              </dl>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-if="bisaCetakLabel"
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  @click="labelModal.open = true"
+                >
+                  <AppIcon name="document" :size="14" />
+                  Cetak Label 100×150
+                </button>
                 <a
+                  v-if="order.shipment.tracking_url"
                   :href="order.shipment.tracking_url"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                >
-                  Lacak paket di Biteship
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </p>
-              <button
-                v-if="bisaCetakLabel"
-                type="button"
-                class="btn btn-outline btn-sm mt-3"
-                @click="labelModal.open = true"
-              >
-                <AppIcon name="document" :size="14" />
-                Cetak Label
-              </button>
+                  class="btn btn-outline btn-sm"
+                >Lacak di Biteship ↗</a>
+              </div>
+
+              <!-- Riwayat tracking (dari webhook Biteship, terbaru di atas) -->
+              <div>
+                <p class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Riwayat pengiriman</p>
+                <ol v-if="trackingEvents.length" class="relative space-y-3 border-l-2 border-line pl-4">
+                  <li v-for="(e, i) in trackingEvents" :key="e.occurred_at + e.status" class="relative">
+                    <span
+                      class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white"
+                      :class="i === 0 ? 'bg-teal' : 'bg-line'"
+                    />
+                    <p class="font-medium" :class="i === 0 ? 'text-ink' : 'text-muted'">{{ e.label }}</p>
+                    <p v-if="e.note" class="text-xs text-muted">{{ e.note }}</p>
+                    <p class="text-xs text-muted">{{ formatDateTime(e.occurred_at) }}</p>
+                  </li>
+                </ol>
+                <p v-else class="text-xs text-muted">Belum ada update dari kurir.</p>
+              </div>
             </div>
           </template>
           <p v-else class="mt-2 text-sm text-muted">Belum ada data pengiriman.</p>
@@ -479,47 +538,70 @@ onMounted(() => {
         @close="labelModal.open = false"
       >
         <div class="flex justify-center">
-          <div class="label-cetak w-[100mm] border border-ink bg-white p-4 text-black">
-            <div class="flex items-start justify-between border-b-2 border-black pb-2">
-              <div>
-                <p class="text-lg font-bold uppercase tracking-wide">
+          <div class="label-cetak flex h-[150mm] w-[100mm] flex-col overflow-hidden border border-black bg-white p-[4mm] text-black">
+            <!-- Kurir & layanan -->
+            <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-[2mm]">
+              <div class="min-w-0">
+                <p class="text-[20pt] leading-none font-extrabold uppercase">
                   {{ order?.shipping?.courier ?? order?.shipment?.courier }}
                 </p>
-                <p class="text-sm">{{ order?.shipping?.service ?? order?.shipment?.service }}</p>
+                <p class="mt-[1mm] truncate text-[10pt] font-semibold">{{ order?.shipping?.service ?? order?.shipment?.service }}</p>
               </div>
-              <p v-if="labelLogoTampil" class="shrink-0">
-                <img
-                  :src="assetUrl('/storage/brand/label-logo.png')"
-                  alt="Logo Cap Bunga Matahari"
-                  class="ml-auto h-[13mm] w-auto object-contain"
-                  @error="labelLogoTampil = false"
-                />
-              </p>
-              <p v-else class="text-right text-xs leading-tight font-semibold uppercase">
-                Cap Bunga<br />Bumbu &amp; Rempah Nusantara
-              </p>
-            </div>
-            <div class="mt-2">
-              <p class="text-[10px] font-semibold uppercase">Dari</p>
-              <p class="text-sm font-medium">
+              <img
+                v-if="labelLogoTampil && store?.store_logo_url"
+                :src="assetUrl(store.store_logo_url)"
+                alt="Logo toko"
+                class="h-[14mm] w-auto shrink-0 object-contain"
+                @error="labelLogoTampil = false"
+              />
+              <p v-else class="shrink-0 text-right text-[8pt] leading-tight font-bold uppercase">
                 {{ store?.store_name ?? 'Cap Bunga Matahari' }}
               </p>
-              <p class="text-xs">{{ store?.store_phone ?? '' }}</p>
-              <p class="text-xs">{{ alamatToko }}</p>
             </div>
-            <div class="mt-2 border-t border-black pt-2">
-              <p class="text-[10px] font-semibold uppercase">Kepada</p>
-              <p class="text-sm font-medium">{{ order?.address?.recipient }}</p>
-              <p class="text-xs">{{ order?.address?.phone }}</p>
-              <p class="text-xs">{{ alamatTujuan }}</p>
+
+            <!-- Barcode resi -->
+            <div class="flex flex-col items-center border-b-2 border-black py-[2mm]">
+              <svg ref="barcodeEl" class="h-[16mm] max-w-full"></svg>
+              <p class="mt-[1mm] font-mono text-[13pt] font-bold tracking-widest">{{ resi }}</p>
             </div>
-            <div class="mt-3 flex flex-col items-center border-t border-black pt-2">
-              <svg ref="barcodeEl" class="h-12"></svg>
-              <p class="mt-1 font-mono text-base font-bold tracking-widest">{{ resi }}</p>
-              <p class="mt-1 text-[10px] font-semibold uppercase">
-                {{ jumlahBarang }} barang · Order {{ order?.order_number }}
+
+            <!-- Penerima (paling besar: yang dibaca kurir) -->
+            <div class="border-b border-black py-[2mm]">
+              <p class="text-[7pt] font-bold tracking-wider uppercase">Penerima</p>
+              <p class="text-[12pt] leading-tight font-bold">{{ order?.address?.recipient }}</p>
+              <p class="text-[10pt] font-semibold">{{ order?.address?.phone }}</p>
+              <p class="mt-[0.5mm] text-[8.5pt] leading-snug">{{ alamatTujuan }}</p>
+            </div>
+
+            <!-- Pengirim -->
+            <div class="border-b border-black py-[2mm]">
+              <p class="text-[7pt] font-bold tracking-wider uppercase">Pengirim</p>
+              <p class="text-[9pt] font-semibold">
+                {{ store?.store_name ?? 'Cap Bunga Matahari' }} · {{ store?.store_phone ?? '' }}
               </p>
+              <p class="text-[7.5pt] leading-snug">{{ alamatToko }}</p>
             </div>
+
+            <!-- Rincian kiriman -->
+            <div class="grid grid-cols-3 gap-[1mm] border-b border-black py-[1.5mm] text-center text-[7.5pt]">
+              <div><p class="font-bold uppercase">Berat</p><p>{{ beratLabel }}</p></div>
+              <div><p class="font-bold uppercase">Jumlah</p><p>{{ jumlahBarang }} pcs</p></div>
+              <div><p class="font-bold uppercase">Ongkir</p><p>{{ formatRupiah(order?.shipping_cost ?? 0) }}</p></div>
+            </div>
+
+            <!-- Isi paket -->
+            <div class="min-h-0 flex-1 overflow-hidden pt-[1.5mm] text-[7pt] leading-snug">
+              <p class="font-bold uppercase">Isi paket</p>
+              <p v-for="(item, i) in (order?.items ?? []).slice(0, 6)" :key="i" class="truncate">
+                {{ item.quantity }}× {{ item.product_name }}<span v-if="item.size"> ({{ item.size }})</span>
+              </p>
+              <p v-if="(order?.items?.length ?? 0) > 6" class="italic">+{{ (order?.items?.length ?? 0) - 6 }} barang lainnya</p>
+              <p v-if="order?.notes" class="mt-[1mm] truncate"><b>Catatan:</b> {{ order.notes }}</p>
+            </div>
+
+            <p class="border-t border-black pt-[1mm] text-center text-[7pt] font-semibold">
+              Order {{ order?.order_number }} · Non-COD
+            </p>
           </div>
         </div>
         <template #footer>
@@ -549,8 +631,12 @@ onMounted(() => {
     position: fixed;
     left: 0;
     top: 0;
+    width: 100mm !important;
+    height: 150mm !important;
     border: none !important;
     box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   @page {
     size: 100mm 150mm;

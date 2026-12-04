@@ -59,6 +59,13 @@ class OrderResource
                 'status' => $order->shipment->status,
                 'shipped_at' => $order->shipment->shipped_at?->toIso8601String(),
                 'delivered_at' => $order->shipment->delivered_at?->toIso8601String(),
+                // Riwayat tracking dari webhook Biteship (lama → baru).
+                'events' => ! $withTimeline ? [] : $order->shipment->events->map(fn (\App\Models\ShipmentEvent $e) => [
+                    'status' => $e->biteship_status,
+                    'label' => \App\Models\ShipmentEvent::label($e->biteship_status),
+                    'note' => $e->note,
+                    'occurred_at' => $e->occurred_at->toIso8601String(),
+                ])->values()->all(),
                 'tracking_url' => $order->shipment->biteship_tracking_id
                     ? \App\Services\BiteshipWebhook::biteshipTrackingUrl($order->shipment->biteship_tracking_id)
                     : \App\Services\BiteshipWebhook::trackingUrl(
@@ -88,6 +95,20 @@ class OrderResource
             $data['payment']['verified_at'] = $payment?->verified_at?->toIso8601String();
             $data['payment']['verified_by'] = $payment?->verifier?->name;
             $data['payment']['verification_note'] = $payment?->verification_note;
+
+            // Berat total untuk label pengiriman.
+            $order->loadMissing('items.variant');
+            $data['total_weight_gram'] = (int) $order->items->sum(
+                fn ($i) => (int) ($i->variant?->weight_gram ?? 0) * (int) $i->quantity
+            );
+
+            // Info pengiriman internal: ongkos aktual Biteship vs ongkir dibayar.
+            if ($order->shipment && is_array($data['shipment'])) {
+                $data['shipment']['biteship_order_id'] = $order->shipment->biteship_order_id;
+                $data['shipment']['biteship_price'] = $order->shipment->biteship_price;
+                $data['shipment']['courier_code'] = $order->shipment->courier_code;
+                $data['shipment']['service_code'] = $order->shipment->service_code;
+            }
 
             $order->loadMissing('statusLogs.actor');
             $data['logs'] = $order->statusLogs->map(fn ($l) => [

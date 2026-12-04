@@ -287,3 +287,38 @@ it('checkout memakai tarif flat selama alamat gudang belum lengkap', function ()
 
     Http::assertNothingSent();
 });
+
+it('memesan layanan persis yang dipilih di checkout (kode resmi Biteship)', function () {
+    Http::fake(['api.biteship.com/v1/orders' => Http::response(bookingSukses(), 200)]);
+
+    $order = dibayarOrder();
+    $order->update(['shipping_snapshot' => array_merge($order->shipping_snapshot, [
+        'courier' => 'JNE', 'service' => 'Yakin Esok Sampai (YES)', 'courier_code' => 'jne', 'service_code' => 'yes',
+    ])]);
+    processToken();
+
+    postJson("/api/v1/admin/orders/{$order->id}/process")->assertStatus(200);
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/v1/orders')
+        && $r['courier_company'] === 'jne' && $r['courier_type'] === 'yes');
+});
+
+it('menerima booking tanpa resi; resi menyusul lewat webhook', function () {
+    Http::fake(['api.biteship.com/v1/orders' => Http::response(array_merge(bookingSukses(), [
+        'price' => 19000,
+        'courier' => ['company' => 'jne', 'type' => 'reg', 'waybill_id' => null, 'tracking_id' => 'TRK-X'],
+    ]), 200)]);
+
+    $order = dibayarOrder();
+    processToken();
+
+    postJson("/api/v1/admin/orders/{$order->id}/process")
+        ->assertStatus(200)
+        ->assertJsonPath('data.status', 'diproses')
+        ->assertJsonPath('data.shipment.tracking_number', null);
+
+    $shipment = $order->shipment()->first();
+    expect($shipment->biteship_order_id)->toBe('bshp-order-9001')
+        ->and($shipment->biteship_price)->toBe(19000)
+        ->and($shipment->events()->first()->biteship_status)->toBe('confirmed');
+});

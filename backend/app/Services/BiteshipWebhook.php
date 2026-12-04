@@ -102,59 +102,69 @@ class BiteshipWebhook
             return ['received' => true, 'event' => $event, 'matched' => false, 'ignored' => true];
         }
 
-        // order.price: hanya perubahan biaya (bobot aktual) — tidak ada
-        // kolom harga di shipments, cukup acknowledge.
-        if ($event === 'order.price') {
-            Log::info('biteship.price_update', [
-                'biteship_order_id' => $payload['order_id'] ?? null,
-                'price' => $payload['price'] ?? null,
-            ]);
-
-            return ['received' => true, 'event' => $event, 'matched' => false];
-        }
-
-        // Amati payload asli Biteship (field nomor bisa courier_waybill_id
-        // atau courier_tracking_id — dicoba keduanya di bawah).
-        $waybill = (string) ($payload['courier_waybill_id'] ?? '');
-        $trackingId = (string) ($payload['courier_tracking_id'] ?? '');
+        $waybill = trim((string) ($payload['courier_waybill_id'] ?? ''));
+        $trackingId = trim((string) ($payload['courier_tracking_id'] ?? ''));
+        $biteshipOrderId = trim((string) ($payload['order_id'] ?? ''));
 
         Log::info('biteship.webhook_incoming', [
             'event' => $event,
             'status' => $payload['status'] ?? null,
-            'biteship_order_id' => $payload['order_id'] ?? null,
+            'biteship_order_id' => $biteshipOrderId ?: null,
             'courier_waybill_id' => $waybill ?: null,
             'courier_tracking_id' => $trackingId ?: null,
         ]);
 
-        $shipment = $waybill !== ''
-            ? Shipment::where('tracking_number', $waybill)->with('order')->first()
-            : null;
-        if (! $shipment && $trackingId !== '') {
-            $shipment = Shipment::where('tracking_number', $trackingId)->with('order')->first();
-        }
+        $shipment = $this->findShipment($biteshipOrderId, $waybill, $trackingId);
 
         if (! $shipment?->order) {
-            // Resi tidak dikenal (bukan pengiriman pesanan Cap Bunga Matahari) —
-            // tetap 200 agar Biteship tidak menganggap endpoint gagal.
+            // Bukan pengiriman pesanan toko ini — tetap 200 agar Biteship
+            // tidak menganggap endpoint gagal.
             return ['received' => true, 'event' => $event, 'matched' => false];
         }
 
-        // Simpan tautan Biteship begitu payload dikenali: order id dipakai
-        // sebagai pencocokan cadangan, tracking id dipakai halaman lacak
-        // (track.biteship.com hanya menerima tracking id, bukan waybill).
-        $shipment->forceFill([
-            'biteship_order_id' => $shipment->biteship_order_id ?: ($payload['order_id'] ?? null),
+        // Lengkapi tautan Biteship; resi yang baru terbit (atau berubah)
+        // menggantikan nilai lama.
+        $fill = [
+            'biteship_order_id' => $shipment->biteship_order_id ?: ($biteshipOrderId ?: null),
             'biteship_tracking_id' => $shipment->biteship_tracking_id ?: ($trackingId ?: null),
-        ])->save();
+        ];
+        $newWaybill = $waybill !== '' && $waybill !== $shipment->tracking_number;
+        if ($newWaybill) {
+            $fill['tracking_number'] = $waybill;
+        }
+        $shipment->forceFill($fill)->save();
+        if ($newWaybill) {
+            $shipment->recordEvent('waybill', null, 'Resi '.$waybill);
+        }
 
-        // Webhook aktual mengirim snake_case (in_transit, dropping_off,
-        // return_in_transit, on_hold, courier_not_found) sedangkan dokumen
-        // memakai camelCase — normalkan ke camelCase sebelum dipetakan.
-        $status = lcfirst(str_replace('_', '', ucwords((string) ($payload['status'] ?? ''), '_')));
-        $mapped = self::STATUS_MAP[$status] ?? null;
+        // order.price: ongkos aktual (mis. berat ditimbang ulang kurir).
+        if ($event === 'order.price') {
+            $price = $payload['price'] ?? $payload['order_price'] ?? null;
+            if (is_numeric($price)) {
+                $shipment->update(['biteship_price' => (int) $price]);
+            }
+            Log::info('biteship.price_update', ['order_number' => $shipment->order->order_number, 'price' => $price]);
+        }
 
-        if ($mapped !== null && $mapped !== $shipment->status) {
-            $this->applyStatus($shipment, $shipment->order, $mapped, $status);
+        if ($event === 'order.status' && ($payload['status'] ?? '') !== '') {
+            $raw = (string) $payload['status'];
+            // Webhook aktual mengirim snake_case (in_transit, dropping_off),
+            // dokumen memakai camelCase — simpan snake_case, petakan camelCase.
+            $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $raw));
+            $status = lcfirst(str_replace('_', '', ucwords($snake, '_')));
+            $mapped = self::STATUS_MAP[$status] ?? null;
+
+            $driver = trim((string) ($payload['courier_driver_name'] ?? ''));
+            $shipment->recordEvent(
+                $snake,
+                $mapped,
+                $driver !== '' ? 'Kurir: '.$driver : null,
+                isset($payload['updated_at']) ? \Illuminate\Support\Carbon::parse($payload['updated_at']) : null,
+            );
+
+            if ($mapped !== null && $mapped !== $shipment->status) {
+                $this->applyStatus($shipment, $shipment->order, $mapped, $status);
+            }
         }
 
         return [
@@ -164,6 +174,26 @@ class BiteshipWebhook
             'order_number' => $shipment->order->order_number,
             'status' => $shipment->fresh()->status,
         ];
+    }
+
+    /** Cocokkan pengiriman: id pesanan Biteship, resi, lalu tracking id. */
+    private function findShipment(string $biteshipOrderId, string $waybill, string $trackingId): ?Shipment
+    {
+        $query = Shipment::query()->with('order');
+
+        if ($biteshipOrderId !== '' && ($s = (clone $query)->where('biteship_order_id', $biteshipOrderId)->first())) {
+            return $s;
+        }
+        if ($waybill !== '' && ($s = (clone $query)->where('tracking_number', $waybill)->first())) {
+            return $s;
+        }
+        if ($trackingId !== '') {
+            return (clone $query)->where('biteship_tracking_id', $trackingId)
+                ->orWhere('tracking_number', $trackingId)
+                ->first();
+        }
+
+        return null;
     }
 
     private function applyStatus(Shipment $shipment, Order $order, string $mapped, string $biteshipStatus): void
