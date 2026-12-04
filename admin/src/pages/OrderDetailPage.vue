@@ -8,7 +8,8 @@ import type { AdminOrder, AdminOrderLog, AdminSettings } from '@/api/admin-types
 import { ApiError, apiGet, assetUrl } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import { canSeePrices } from '@/utils/rbac';
+import { canSeePrices, canVerifyPayments } from '@/utils/rbac';
+import PaymentVerificationCard from '@/components/PaymentVerificationCard.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
@@ -182,6 +183,15 @@ onMounted(() => {
     </div>
 
     <template v-else>
+      <!-- Pembayaran manual (BCA / QRIS): cocokkan dana & verifikasi bukti -->
+      <PaymentVerificationCard
+        v-if="pricesVisible && order.payment?.payment_code"
+        class="mb-4"
+        :order="order"
+        :can-verify="canVerifyPayments(role)"
+        @updated="order = $event"
+      />
+
       <div class="grid gap-4 lg:grid-cols-2">
         <!-- 1. Ringkasan -->
         <section class="card p-5">

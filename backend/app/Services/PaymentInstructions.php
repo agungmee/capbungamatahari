@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Setting;
 
 /**
@@ -22,6 +23,11 @@ class PaymentInstructions
         $method = $order->payment_method;
         $amount = $order->total;
         $expires = $order->expires_at?->toIso8601String() ?? now()->addHour()->toIso8601String();
+
+        // Manual BCA / QRIS dengan kode pembayaran & kode unik.
+        if (ManualPayment::isManual($method) && $order->payment?->payment_code) {
+            return self::manual($order, $expires);
+        }
 
         // Mayar: checkout link dibuat saat proses checkout & disimpan di payments.
         if ($method === 'mayar') {
@@ -140,6 +146,63 @@ class PaymentInstructions
                 'Unggah bukti atau kabari WhatsApp Cap Bunga Matahari bila pembayaran sudah selesai.',
             ],
             'expires_at' => $expires,
+        ];
+    }
+
+    /**
+     * Instruksi transfer BCA / QRIS statis + status bukti pembayaran.
+     */
+    private static function manual(Order $order, string $expires): array
+    {
+        $payment = $order->payment;
+        $amount = (int) $payment->amount;
+        $code = $payment->payment_code;
+        $verification = [
+            'status' => $payment->status, // pending | awaiting_verification | rejected
+            'proof_uploaded_at' => $payment->proof_uploaded_at?->toIso8601String(),
+            'sender_name' => $payment->sender_name,
+            'note' => $payment->status === Payment::STATUS_REJECTED ? $payment->verification_note : null,
+        ];
+
+        $base = [
+            'amount' => $amount,
+            'base_amount' => (int) $order->total,
+            'unique_code' => (int) $payment->unique_code,
+            'payment_code' => $code,
+            'expires_at' => $expires,
+            'verification' => $verification,
+        ];
+
+        if ($order->payment_method === 'qris') {
+            return $base + [
+                'kind' => 'qris',
+                'qr_image' => ManualPayment::qrisImage(),
+                'merchant_name' => \App\Models\Setting::get('qris_merchant_name') ?: null,
+                'steps' => [
+                    'Buka aplikasi m-banking atau e-wallet yang mendukung QRIS.',
+                    'Pindai kode QRIS di atas (atau simpan gambarnya lalu unggah dari galeri).',
+                    'Ketik nominal tepat Rp '.self::rp($amount).' — termasuk kode unik '.str_pad((string) $payment->unique_code, 3, '0', STR_PAD_LEFT).'.',
+                    'Tulis kode '.$code.' di kolom catatan bila tersedia.',
+                    'Unggah bukti pembayaran di halaman ini.',
+                ],
+            ];
+        }
+
+        $account = ManualPayment::bankAccount();
+
+        return $base + [
+            'kind' => 'bank',
+            'bank' => $account['bank'] ?? 'BCA',
+            'bank_logo' => '/payment/bca.png',
+            'account_number' => $account['account_number'] ?? null,
+            'account_name' => $account['account_name'] ?? null,
+            'steps' => [
+                'Buka m-BCA, KlikBCA, atau aplikasi bank lain.',
+                'Transfer ke rekening BCA di atas.',
+                'Masukkan nominal tepat Rp '.self::rp($amount).' — termasuk kode unik '.str_pad((string) $payment->unique_code, 3, '0', STR_PAD_LEFT).'.',
+                'Tulis kode '.$code.' di berita/keterangan transfer.',
+                'Unggah bukti transfer di halaman ini.',
+            ],
         ];
     }
 

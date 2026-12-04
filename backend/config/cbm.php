@@ -19,6 +19,10 @@ return [
     // Order menunggu pembayaran berapa menit sebelum dilepas otomatis
     'reserve_minutes' => (int) env('ORDER_RESERVE_MINUTES', 60),
 
+    // Pembayaran manual (transfer BCA & QRIS): batas waktu bayar, dalam jam.
+    // Pesanan yang buktinya sudah diunggah tidak kedaluwarsa selama menunggu verifikasi.
+    'manual_payment_hours' => (int) env('MANUAL_PAYMENT_HOURS', 24),
+
     // TTL cache katalog (PRD §13.1: katalog 5 menit)
     'catalog_cache_ttl' => (int) env('CATALOG_CACHE_TTL', 300),
 

@@ -24,7 +24,14 @@ class PaymentService
      * Tandai pembayaran sukses (dipakai simulate-payment & webhook).
      * Idempoten: order sudah dibayar+ → return false (tidak diulang).
      */
-    public function markPaid(Order $order, string $gateway, ?string $transactionId = null, array $payload = []): bool
+    public function markPaid(
+        Order $order,
+        string $gateway,
+        ?string $transactionId = null,
+        array $payload = [],
+        ?int $actorId = null,
+        ?string $note = null,
+    ): bool
     {
         if (in_array($order->status, ['dibayar', 'diproses', 'dikirim', 'selesai'], true)) {
             return false;
@@ -34,7 +41,7 @@ class PaymentService
             return false;
         }
 
-        $this->orders->transition($order, 'dibayar', null, 'Pembayaran diterima via '.$gateway.'.');
+        $this->orders->transition($order, 'dibayar', $actorId, $note ?? 'Pembayaran diterima via '.$gateway.'.');
 
         $paymentUpdate = [
             'gateway' => $gateway,

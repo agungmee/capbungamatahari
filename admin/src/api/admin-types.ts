@@ -214,7 +214,16 @@ export interface AdminOrderLog {
   created_at: string;
 }
 
-export interface AdminOrder extends Order {
+/** Detail pembayaran manual yang hanya dikirim ke admin. */
+export interface AdminOrderPayment extends NonNullable<Order['payment']> {
+  proof?: { url: string; uploaded_at: string | null; sender_name: string | null; is_pdf: boolean } | null;
+  verified_at?: string | null;
+  verified_by?: string | null;
+  verification_note?: string | null;
+}
+
+export interface AdminOrder extends Omit<Order, 'payment'> {
+  payment: AdminOrderPayment | null;
   /** Log order_status_logs (actor + waktu); fallback ke Order.timeline. */
   logs?: AdminOrderLog[];
   customer?: { id?: number; name?: string; phone?: string | null } | null;
@@ -374,7 +383,18 @@ export interface AdminSettings {
   store_logo_url: string | null;
   store_favicon_url: string | null;
   whatsapp_number: string;
+  /** Rekening tujuan transfer manual (entri BCA dipakai di checkout). */
+  bank_accounts?: BankAccount[];
+  /** Gambar QRIS statis toko (publik, /storage/payment/qris.*). */
+  qris_image?: string | null;
+  qris_merchant_name?: string | null;
   couriers: CourierSetting[];
+}
+
+export interface BankAccount {
+  bank: string;
+  account_number: string;
+  account_name: string;
 }
 
 /** Entri daftar ekspedisi resmi Biteship (GET /admin/biteship/couriers). */

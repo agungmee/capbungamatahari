@@ -56,7 +56,9 @@ class OrderService
                 'shipping_snapshot' => $shipping,
                 'voucher_code' => $voucherCode,
                 'notes' => $notes,
-                'expires_at' => now()->addMinutes(config('cbm.reserve_minutes', 60)),
+                'expires_at' => ManualPayment::isManual($paymentMethod)
+                    ? now()->addHours((int) config('cbm.manual_payment_hours', 24))
+                    : now()->addMinutes(config('cbm.reserve_minutes', 60)),
             ]);
 
             foreach ($lineItems as $line) {
@@ -78,11 +80,17 @@ class OrderService
                 ->map(fn ($l) => ['variant_id' => $l['variant_id'], 'quantity' => $l['quantity']])
                 ->all());
 
+            // Manual (BCA/QRIS): kode referensi + kode unik di nominal transfer.
+            $manual = ManualPayment::isManual($paymentMethod);
+            $uniqueCode = $manual ? ManualPayment::pickUniqueCode($order->total) : 0;
+
             Payment::create([
                 'order_id' => $order->id,
-                'gateway' => config('cbm.payment_gateway', 'manual'),
-                'status' => 'pending',
-                'amount' => $order->total,
+                'gateway' => $manual ? 'manual' : config('cbm.payment_gateway', 'manual'),
+                'status' => Payment::STATUS_PENDING,
+                'amount' => $order->total + $uniqueCode,
+                'unique_code' => $uniqueCode,
+                'payment_code' => $manual ? ManualPayment::generatePaymentCode() : null,
             ]);
 
             $this->logStatus($order, null, Order::STATUS_AWAITING, $userId, 'Pesanan dibuat, menunggu pembayaran.');

@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 
 import type { AdminSettings, BiteshipCourier } from '@/api/admin-types';
-import { ApiError, apiGet, apiPatch, apiUpload } from '@/api/client';
+import { ApiError, apiGet, apiPatch, apiUpload, assetUrl } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import FormField from '@/components/ui/FormField.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -36,6 +36,12 @@ interface SettingsForm {
   store_logo_url: string;
   store_favicon_url: string;
   whatsapp_number: string;
+  // Pembayaran manual: rekening BCA + QRIS statis
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_name: string;
+  qris_image: string;
+  qris_merchant_name: string;
   couriers: CourierForm[];
 }
 
@@ -54,6 +60,11 @@ function emptyForm(): SettingsForm {
     store_logo_url: '',
     store_favicon_url: '',
     whatsapp_number: '',
+    bank_name: 'BCA',
+    bank_account_number: '',
+    bank_account_name: '',
+    qris_image: '',
+    qris_merchant_name: '',
     couriers: [],
   };
 }
@@ -81,6 +92,11 @@ function applySettings(settings: AdminSettings): void {
     store_logo_url: settings.store_logo_url ?? '',
     store_favicon_url: settings.store_favicon_url ?? '',
     whatsapp_number: settings.whatsapp_number ?? '',
+    bank_name: settings.bank_accounts?.[0]?.bank ?? 'BCA',
+    bank_account_number: settings.bank_accounts?.[0]?.account_number ?? '',
+    bank_account_name: settings.bank_accounts?.[0]?.account_name ?? '',
+    qris_image: settings.qris_image ?? '',
+    qris_merchant_name: settings.qris_merchant_name ?? '',
     couriers: (settings.couriers ?? []).map((row) => ({
       courier: row.courier ?? '',
       service: row.service ?? '',
@@ -102,6 +118,13 @@ function validate(): boolean {
   else if (!EMAIL_RE.test(form.store_email.trim())) errors.store_email = 'Format email tidak valid.';
   if (form.whatsapp_number.trim() && !isValidPhone(form.whatsapp_number)) {
     errors.whatsapp_number = 'Format nomor 08… atau +62…';
+  }
+  const accountDigits = form.bank_account_number.replace(/\s/g, '');
+  if (accountDigits && !/^[0-9]{6,20}$/.test(accountDigits)) {
+    errors.bank_account_number = 'Nomor rekening hanya angka (6–20 digit).';
+  }
+  if (accountDigits && !form.bank_account_name.trim()) {
+    errors.bank_account_name = 'Nama pemilik rekening wajib diisi.';
   }
 
   form.couriers.forEach((row, index) => {
@@ -133,6 +156,14 @@ function buildPayload(): AdminSettings {
     store_logo_url: form.store_logo_url || null,
     store_favicon_url: form.store_favicon_url || null,
     whatsapp_number: form.whatsapp_number.trim(),
+    bank_accounts: form.bank_account_number.trim()
+      ? [{
+          bank: form.bank_name.trim() || 'BCA',
+          account_number: form.bank_account_number.replace(/\s/g, ''),
+          account_name: form.bank_account_name.trim(),
+        }]
+      : undefined,
+    qris_merchant_name: form.qris_merchant_name.trim() || null,
     couriers: form.couriers
       .filter((row) => row.courier.trim() || row.service.trim())
       .map((row) => ({
@@ -141,6 +172,30 @@ function buildPayload(): AdminSettings {
         is_active: row.is_active,
       })),
   };
+}
+
+/* ---------- Upload gambar QRIS ---------- */
+const uploadingQris = ref(false);
+
+async function pickQrisFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  uploadingQris.value = true;
+  try {
+    const data = new FormData();
+    data.append('file', file);
+    const res = await apiUpload<{ qris_image: string }>('/admin/settings/qris', data);
+    if (res.data?.qris_image) {
+      form.qris_image = res.data.qris_image;
+      toast.push('Gambar QRIS diperbarui — langsung tampil di halaman pembayaran.', 'success');
+    }
+  } catch (error) {
+    toast.push(error instanceof ApiError ? error.message : 'Gagal mengunggah QRIS.', 'error');
+  } finally {
+    uploadingQris.value = false;
+  }
 }
 
 async function load(): Promise<void> {
@@ -479,6 +534,55 @@ onMounted(() => {
               placeholder="106.7942"
             />
           </FormField>
+        </div>
+      </section>
+
+      <section class="card mt-5 p-5">
+        <h2 class="section-title">Pembayaran (Transfer BCA &amp; QRIS)</h2>
+        <p class="mt-1 text-sm text-muted">
+          Pelanggan membayar manual lalu mengunggah bukti; verifikasi di menu Pesanan → tab <b>Perlu Verifikasi</b>.
+        </p>
+        <div class="mt-4 grid gap-6 lg:grid-cols-2">
+          <div class="space-y-4">
+            <FormField label="Bank">
+              <input v-model="form.bank_name" class="input" placeholder="BCA" />
+            </FormField>
+            <FormField label="Nomor rekening" :error="errors.bank_account_number">
+              <input
+                v-model="form.bank_account_number"
+                inputmode="numeric"
+                class="input font-mono tracking-wide"
+                :class="{ 'input-err': errors.bank_account_number }"
+                placeholder="5485229598"
+              />
+            </FormField>
+            <FormField label="Atas nama" :error="errors.bank_account_name">
+              <input
+                v-model="form.bank_account_name"
+                class="input"
+                :class="{ 'input-err': errors.bank_account_name }"
+                placeholder="Nama pemilik rekening"
+              />
+            </FormField>
+          </div>
+          <div class="space-y-4">
+            <FormField label="Nama merchant QRIS" hint="Tertulis di gambar QRIS — membantu pelanggan memastikan tujuan benar.">
+              <input v-model="form.qris_merchant_name" class="input" placeholder="CANDRA FOOD STORE - GROCERY" />
+            </FormField>
+            <FormField label="Gambar QRIS" hint="JPG/PNG/WEBP maks. 5 MB — langsung tersimpan saat diunggah.">
+              <div class="flex items-start gap-3">
+                <div class="flex h-36 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                  <img v-if="form.qris_image" :src="assetUrl(form.qris_image)" alt="QRIS toko" class="h-full w-full object-contain" />
+                  <span v-else class="text-xs text-muted">Belum ada</span>
+                </div>
+                <label class="btn btn-outline btn-sm cursor-pointer">
+                  <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" :disabled="uploadingQris" @change="pickQrisFile" />
+                  <AppIcon name="upload" :size="14" />
+                  {{ uploadingQris ? 'Mengunggah…' : form.qris_image ? 'Ganti QRIS' : 'Unggah QRIS' }}
+                </label>
+              </div>
+            </FormField>
+          </div>
         </div>
       </section>
 

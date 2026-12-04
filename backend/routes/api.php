@@ -81,6 +81,8 @@ Route::prefix('v1')->group(function () {
     // Pembayaran
     Route::get('/orders/{orderNumber}', [PaymentController::class, 'show']);
     Route::post('/orders/{orderNumber}/simulate-payment', [PaymentController::class, 'simulate']);
+    Route::post('/orders/{orderNumber}/payment-proof', [PaymentController::class, 'uploadProof'])
+        ->middleware('throttle:10,1');
     // Secret path: Biteship tidak mengirim signature — URL ber-token
     // (sha256 BITE_API_TOKEN) jadi lapisan verifikasi pertama.
     Route::post('/webhooks/biteship/{secret}', [ShippingController::class, 'biteshipWebhook'])
@@ -176,6 +178,10 @@ Route::prefix('v1')->group(function () {
         // Biteship otomatis; sisanya (dikirim, selesai) dituntun webhook.
         Route::post('/orders/{id}/process', [AdminOrderController::class, 'process'])
             ->middleware('role:super_admin,admin,gudang');
+        // Pembayaran manual: lihat bukti & verifikasi (terima / tolak).
+        Route::get('/orders/{id}/payment-proof', [AdminOrderController::class, 'paymentProof']);
+        Route::post('/orders/{id}/payment/verify', [AdminOrderController::class, 'verifyPayment'])
+            ->middleware('role:super_admin,admin');
 
         // Voucher
         Route::get('/vouchers', [AdminVoucherController::class, 'index']);
@@ -245,6 +251,8 @@ Route::prefix('v1')->group(function () {
         Route::patch('/settings', [AdminSettingController::class, 'update'])
             ->middleware('role:super_admin,admin');
         Route::post('/settings/brand', [AdminSettingController::class, 'uploadBrand'])
+            ->middleware('role:super_admin,admin');
+        Route::post('/settings/qris', [AdminSettingController::class, 'uploadQris'])
             ->middleware('role:super_admin,admin');
         Route::get('/biteship/couriers', [AdminSettingController::class, 'biteshipCouriers'])
             ->middleware('role:super_admin,admin');

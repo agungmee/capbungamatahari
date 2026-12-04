@@ -47,9 +47,14 @@ it('creates a pending order with payment instructions and reserves stock', funct
         ->assertJsonPath('data.order.payment.method', 'transfer_bca')
         ->assertJsonPath('data.order.payment.instructions.kind', 'bank')
         ->assertJsonPath('data.order.payment.instructions.bank', 'BCA')
-        ->assertJsonPath('data.order.payment.instructions.amount', 191000)
+        ->assertJsonPath('data.order.payment.instructions.base_amount', 191000)
         ->assertJsonPath('data.order.items.0.quantity', 2)
         ->assertJsonPath('data.order.items.0.sku', $variant->sku);
+
+    // Nominal transfer = total + kode unik 1–999 (mudah dicocokkan di mutasi).
+    $unique = $response->json('data.order.payment.unique_code');
+    expect($unique)->toBeGreaterThanOrEqual(1)->toBeLessThanOrEqual(999)
+        ->and($response->json('data.order.payment.instructions.amount'))->toBe(191000 + $unique);
 
     expect($response->json('data.order.order_number'))->not->toBeEmpty()
         ->and($response->json('data.order.expires_at'))->not->toBeNull()

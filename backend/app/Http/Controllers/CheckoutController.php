@@ -47,10 +47,14 @@ class CheckoutController extends Controller
             'service' => ['required', 'string', 'max:50'],
             'shipping_cost' => ['required', 'integer', 'min:0'],
             'voucher_code' => ['nullable', 'string', 'max:50'],
+            // Metode aktif: transfer BCA & QRIS (manual, diverifikasi admin);
+            // Mayar hanya bila kunci API-nya terisi.
             'payment_method' => [
                 'required',
-                'in:mayar,transfer_bca,transfer_mandiri,transfer_bni,transfer_bri,transfer_permata,'
-                .'ewallet_gopay,ewallet_ovo,ewallet_dana,ewallet_shopeepay,qris,cod',
+                \Illuminate\Validation\Rule::in(array_merge(
+                    \App\Services\ManualPayment::METHODS,
+                    config('cbm.mayar.api_key') ? ['mayar'] : [],
+                )),
             ],
             'notes' => ['nullable', 'string', 'max:500'],
             // Item keranjang yang ikut dibayar (kosong/absen = semua item).

@@ -81,6 +81,28 @@ async function buyAgain() {
             <span class="rounded-full px-2.5 py-1 text-[12px] font-600" :class="statusColor[order.status] ?? 'bg-line text-muted'">{{ ORDER_STATUS_LABELS[order.status] }}</span>
           </div>
 
+          <!-- Pembayaran manual: ajakan bayar / unggah bukti -->
+          <NuxtLink
+            v-if="order.status === 'menunggu_pembayaran'"
+            :to="`/pembayaran/${order.order_number}`"
+            class="tap mt-3 flex items-center justify-between gap-3 rounded-xl p-3"
+            :class="order.payment?.status === 'awaiting_verification'
+              ? 'bg-pastel-mint'
+              : order.payment?.status === 'rejected' ? 'bg-danger/10' : 'bg-brand-yellow'"
+          >
+            <span class="min-w-0">
+              <span class="block text-[13px] font-700 text-ink">
+                {{ order.payment?.status === 'awaiting_verification'
+                  ? 'Bukti diterima — menunggu verifikasi'
+                  : order.payment?.status === 'rejected' ? 'Bukti ditolak — unggah ulang' : 'Bayar & unggah bukti pembayaran' }}
+              </span>
+              <span v-if="order.payment?.amount" class="block text-[12px] text-ink/70">
+                {{ formatRupiah(order.payment.amount) }}<template v-if="order.payment.payment_code"> · {{ order.payment.payment_code }}</template>
+              </span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </NuxtLink>
+
           <!-- Timeline -->
           <div class="mt-4 space-y-0">
             <div v-for="(st, i) in ORDER_STATUS_FLOW" :key="st" class="flex gap-3">

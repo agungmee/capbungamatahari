@@ -41,6 +41,10 @@ class AdminOrderController extends Controller
         if ($request->filled('payment')) {
             $query->where('payment_method', $request->string('payment'));
         }
+        // Tab "Perlu Verifikasi": bukti pembayaran manual sudah diunggah.
+        if ($request->filled('payment_status')) {
+            $query->whereHas('payment', fn ($q) => $q->where('status', $request->string('payment_status')));
+        }
         if ($request->filled('courier')) {
             $query->whereRaw("shipping_snapshot->>'courier' ILIKE ?", ['%'.$request->string('courier').'%']);
         }
@@ -64,7 +68,12 @@ class AdminOrderController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
+        $awaitingVerification = Order::where('status', Order::STATUS_AWAITING)
+            ->whereHas('payment', fn ($q) => $q->where('status', \App\Models\Payment::STATUS_AWAITING_VERIFICATION))
+            ->count();
+
         return $this->ok([
+            'perlu_verifikasi' => $awaitingVerification,
             'menunggu_pembayaran' => (int) $rows->get('menunggu_pembayaran', 0),
             'dibayar' => (int) $rows->get('dibayar', 0),
             // "Menunggu Dijemput" = pesanan yang sedang diproses (disiapkan
@@ -74,6 +83,57 @@ class AdminOrderController extends Controller
             'selesai' => (int) $rows->get('selesai', 0),
             'dibatalkan' => (int) $rows->get('dibatalkan', 0) + (int) $rows->get('kedaluwarsa', 0),
         ]);
+    }
+
+    /**
+     * GET /admin/orders/{id}/payment-proof — berkas bukti pembayaran (privat).
+     * Admin memuatnya lewat fetch ber-Bearer lalu menampilkan sebagai blob.
+     */
+    public function paymentProof(int $id)
+    {
+        $order = Order::with('payment')->findOrFail($id);
+        $path = $order->payment?->proof_path;
+        $disk = \Illuminate\Support\Facades\Storage::disk(\App\Services\ManualPayment::PROOF_DISK);
+
+        if (! $path || ! $disk->exists($path)) {
+            return $this->fail('Bukti pembayaran tidak ditemukan.', 404);
+        }
+
+        return $disk->response($path, basename($path), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * POST /admin/orders/{id}/payment/verify {decision: approve|reject, note?}
+     * approve → pesanan Dibayar (stok tetap ter-reserve, notifikasi terkirim);
+     * reject  → pelanggan diminta unggah ulang (alasan wajib, tampil di toko).
+     */
+    public function verifyPayment(Request $request, int $id, \App\Services\ManualPayment $manual)
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'note' => ['nullable', 'string', 'max:500', 'required_if:decision,reject'],
+        ], [
+            'note.required_if' => 'Tulis alasan penolakan agar pelanggan tahu yang perlu diperbaiki.',
+        ]);
+
+        $order = Order::with('payment')->findOrFail($id);
+
+        try {
+            if ($data['decision'] === 'approve') {
+                $manual->approve($order, $request->user()->id, $data['note'] ?? null);
+            } else {
+                $manual->reject($order, $request->user()->id, $data['note']);
+            }
+        } catch (\DomainException $e) {
+            return $this->fail($e->getMessage(), 409);
+        }
+
+        $order = Order::with(['items', 'shipment', 'payment', 'statusLogs.actor'])->findOrFail($id);
+
+        return $this->ok(OrderResource::make($order, true, true));
     }
 
     public function show(int $id)

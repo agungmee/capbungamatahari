@@ -70,3 +70,8 @@ export function homePathFor(role: string | null | undefined): string {
   if (can(role, 'orders')) return '/pesanan';
   return '/login';
 }
+
+/** Verifikasi pembayaran manual (uang masuk / tolak bukti). */
+export function canVerifyPayments(role: string | null | undefined): boolean {
+  return role === 'super_admin' || role === 'admin';
+}

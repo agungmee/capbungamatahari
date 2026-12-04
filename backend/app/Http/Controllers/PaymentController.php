@@ -38,6 +38,45 @@ class PaymentController extends Controller
     }
 
     /**
+     * POST /orders/{orderNumber}/payment-proof — pelanggan mengunggah bukti
+     * transfer BCA / QRIS (multipart: file, sender_name?). Ownership sama
+     * dengan show(). Bukti tersimpan privat; status → menunggu verifikasi.
+     */
+    public function uploadProof(Request $request, string $orderNumber, \App\Services\ManualPayment $manual)
+    {
+        $order = Order::where('order_number', $orderNumber)->with('payment')->firstOrFail();
+
+        $user = $request->user();
+        $owns = ($user && $order->user_id === $user->id)
+            || ($order->guest_token && $order->guest_token === $request->header('X-Cart-Token'));
+
+        if (! $owns) {
+            return $this->fail('Pesanan tidak ditemukan.', 404);
+        }
+
+        if (! \App\Services\ManualPayment::isManual($order->payment_method)) {
+            return $this->fail('Metode pembayaran pesanan ini tidak memakai bukti transfer.', 422);
+        }
+
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif,pdf', 'max:5120'],
+            'sender_name' => ['nullable', 'string', 'max:100'],
+        ], [
+            'file.required' => 'Pilih foto/berkas bukti pembayaran.',
+            'file.mimes' => 'Bukti harus berupa gambar (JPG, PNG, WEBP, HEIC) atau PDF.',
+            'file.max' => 'Ukuran bukti maksimal 5 MB.',
+        ]);
+
+        try {
+            $manual->attachProof($order, $data['file'], $data['sender_name'] ?? null);
+        } catch (\DomainException $e) {
+            return $this->fail($e->getMessage(), 409);
+        }
+
+        return $this->ok(['order' => OrderResource::make($order->fresh(['items', 'payment', 'statusLogs', 'shipment']))]);
+    }
+
+    /**
      * POST /orders/{orderNumber}/simulate-payment — hanya non-production.
      */
     public function simulate(Request $request, string $orderNumber)

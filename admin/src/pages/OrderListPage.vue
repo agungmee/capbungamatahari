@@ -36,6 +36,8 @@ function queryValue(key: string): string {
 /** Tab ala Shopee (konsisten dgn halaman Pesanan Saya pelanggan). */
 const STATUS_TABS = [
   { key: '', label: 'Semua' },
+  // Bukti transfer/QRIS sudah diunggah, menunggu dicek admin.
+  { key: 'verifikasi', label: 'Perlu Verifikasi' },
   { key: 'menunggu_pembayaran', label: 'Belum Dibayar' },
   { key: 'dibayar', label: 'Sudah Dibayar' },
   { key: 'diproses', label: 'Menunggu Dijemput' },
@@ -75,14 +77,18 @@ async function loadCounts(): Promise<void> {
   }
 }
 
+// perlu_verifikasi adalah bagian dari menunggu_pembayaran — jangan dihitung dua kali.
 const totalSemua = computed(() =>
-  Object.values(counts.value).reduce((sum, n) => sum + (n || 0), 0),
+  Object.entries(counts.value)
+    .filter(([key]) => key !== 'perlu_verifikasi')
+    .reduce((sum, [, n]) => sum + (n || 0), 0),
 );
 
 function tabCount(key: string): number {
   if (key === '') return totalSemua.value;
   // Tab "Dibatalkan" memakai filter 'dibatalkan,kedaluwarsa'; endpoint counts
   // menyatukannya di satu kunci 'dibatalkan'.
+  if (key === 'verifikasi') return counts.value.perlu_verifikasi ?? 0;
   const kunci = key === 'dibatalkan,kedaluwarsa' ? 'dibatalkan' : key;
   return counts.value[kunci] ?? 0;
 }
@@ -107,7 +113,8 @@ async function load() {
   loadError.value = '';
   try {
     const { data, meta } = await apiGet<AdminOrder[]>('/admin/orders', {
-      status: filters.value.status || undefined,
+      status: filters.value.status === 'verifikasi' ? 'menunggu_pembayaran' : filters.value.status || undefined,
+      payment_status: filters.value.status === 'verifikasi' ? 'awaiting_verification' : undefined,
       date_from: filters.value.date_from || undefined,
       date_to: filters.value.date_to || undefined,
       payment: filters.value.payment || undefined,
@@ -262,7 +269,9 @@ onMounted(load);
         {{ t.label }}
         <span
           class="min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-medium leading-4"
-          :class="filters.status === t.key ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'"
+          :class="filters.status === t.key
+            ? 'bg-blue-600 text-white'
+            : t.key === 'verifikasi' && tabCount(t.key) > 0 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'"
         >{{ tabCount(t.key) }}</span>
       </button>
     </div>
@@ -375,7 +384,15 @@ onMounted(load);
                       : order.shipment?.courier ?? '—'
                   }}
                 </td>
-                <td class="td"><StatusPill :status="order.status" /></td>
+                <td class="td">
+                  <div class="flex flex-col items-start gap-1">
+                    <StatusPill :status="order.status" />
+                    <span
+                      v-if="order.status === 'menunggu_pembayaran' && order.payment?.status === 'awaiting_verification'"
+                      class="rounded-full bg-teal/15 px-2 py-0.5 text-[11px] font-semibold text-teal-dark"
+                    >Bukti masuk</span>
+                  </div>
+                </td>
                 <td v-if="pricesVisible" class="td whitespace-nowrap">
                   {{ formatRupiah(order.total) }}
                 </td>

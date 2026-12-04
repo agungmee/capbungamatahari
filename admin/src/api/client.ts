@@ -177,6 +177,27 @@ export function apiPutUpload<T>(path: string, formData: FormData): Promise<ApiRe
 }
 
 /**
+ * Ambil berkas privat (mis. bukti pembayaran) sebagai Blob ber-Bearer —
+ * <img src> biasa tidak membawa header Authorization.
+ */
+export async function apiBlob(path: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { headers });
+  } catch {
+    throw new ApiError(0, 'Tidak dapat terhubung ke server.');
+  }
+  if (res.status === 401) {
+    unauthorizedHandler?.();
+    throw new ApiError(401, 'Sesi berakhir. Silakan masuk kembali.');
+  }
+  if (!res.ok) throw new ApiError(res.status, defaultErrorMessage(res.status));
+  return res.blob();
+}
+
+/**
  * Unduh file CSV lewat Authorization header (anchor biasa tidak membawa header).
  * Nama file diambil dari Content-Disposition bila ada.
  */

@@ -14,6 +14,7 @@ export class ApiError extends Error {
 
 interface ApiOptions {
   method?: HttpMethod;
+  /** Objek → JSON; FormData → multipart (unggah berkas). */
   body?: unknown;
   query?: Record<string, string | number | undefined | null>;
   auth?: boolean;
@@ -50,8 +51,11 @@ export async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<
   const cartToken = import.meta.client ? localStorage.getItem('cbm_cart_token') : null;
   if (opts.cartToken !== false && cartToken) headers['X-Cart-Token'] = cartToken;
 
-  let body: string | undefined;
-  if (opts.body !== undefined) {
+  let body: string | FormData | undefined;
+  if (opts.body instanceof FormData) {
+    // Browser mengisi Content-Type multipart beserta boundary sendiri.
+    body = opts.body;
+  } else if (opts.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opts.body);
   }

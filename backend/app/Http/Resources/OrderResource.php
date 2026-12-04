@@ -38,6 +38,10 @@ class OrderResource
             'total' => (int) $order->total,
             'payment' => [
                 'method' => $order->payment_method,
+                'status' => $payment?->status,
+                'payment_code' => $payment?->payment_code,
+                'amount' => $payment ? (int) $payment->amount : (int) $order->total,
+                'unique_code' => (int) ($payment?->unique_code ?? 0),
                 'instructions' => PaymentInstructions::forOrder($order),
                 'paid_at' => $payment?->paid_at?->toIso8601String(),
             ],
@@ -73,6 +77,18 @@ class OrderResource
         ];
 
         if ($withAdminLogs) {
+            // Detail verifikasi pembayaran manual (hanya admin).
+            $payment?->loadMissing('verifier');
+            $data['payment']['proof'] = $payment?->proof_path ? [
+                'url' => '/admin/orders/'.$order->id.'/payment-proof',
+                'uploaded_at' => $payment->proof_uploaded_at?->toIso8601String(),
+                'sender_name' => $payment->sender_name,
+                'is_pdf' => str_ends_with(strtolower($payment->proof_path), '.pdf'),
+            ] : null;
+            $data['payment']['verified_at'] = $payment?->verified_at?->toIso8601String();
+            $data['payment']['verified_by'] = $payment?->verifier?->name;
+            $data['payment']['verification_note'] = $payment?->verification_note;
+
             $order->loadMissing('statusLogs.actor');
             $data['logs'] = $order->statusLogs->map(fn ($l) => [
                 'from_status' => $l->from_status,

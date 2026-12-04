@@ -18,7 +18,13 @@ const selectedRate = ref<ShippingRate | null>(null);
 const voucherCode = ref('');
 const voucherApplied = ref<{ code: string; type: string; discount: number } | null>(null);
 const voucherError = ref('');
-const paymentMethod = ref<PaymentMethod | ''>('mayar'); // Mayar: pilihan metode muncul di halaman Mayar
+// Pembayaran manual: transfer BCA atau QRIS toko — bukti diunggah setelah
+// checkout lalu diverifikasi admin.
+const paymentMethod = ref<PaymentMethod | ''>('transfer_bca');
+const PAYMENT_OPTIONS: { method: PaymentMethod; title: string; desc: string; logo: string; logoClass: string }[] = [
+  { method: 'transfer_bca', title: 'Transfer Bank BCA', desc: 'Transfer ke rekening BCA toko, lalu unggah bukti.', logo: '/payment/bca.png', logoClass: 'h-5' },
+  { method: 'qris', title: 'QRIS', desc: 'Scan pakai m-banking atau e-wallet apa pun (GoPay, OVO, DANA, ShopeePay…).', logo: '/payment/qris.png', logoClass: 'h-6' },
+];
 const notes = ref('');
 const placing = ref(false);
 const placeError = ref('');
@@ -547,18 +553,39 @@ const steps = [
           </p>
         </div>
 
-        <!-- 4 Pembayaran -->
+        <!-- 4 Pembayaran: transfer BCA atau QRIS (manual, diverifikasi admin) -->
         <div v-if="step === 4 && s.n === 4" class="border-t border-line p-3">
-          <div class="rounded-md border border-line bg-pastel-mint/40 p-3.5">
-            <p class="text-[14px] font-700 text-ink">Pembayaran otomatis via Mayar</p>
-            <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
-              Anda tak perlu memilih metode di sini — setelah tap
-              <span class="font-600 text-ink">&ldquo;Bayar Sekarang&rdquo;</span> di langkah berikutnya,
-              halaman Mayar menampilkan pilihan metode pembayaran:
-              QRIS, transfer bank (VA), e-wallet, gerai mini market, dan lainnya.
-              Tinggal pilih dan selesaikan di halaman tersebut.
-            </p>
+          <div role="radiogroup" aria-label="Metode pembayaran" class="space-y-2.5">
+            <button
+              v-for="opt in PAYMENT_OPTIONS"
+              :key="opt.method"
+              type="button"
+              role="radio"
+              :aria-checked="paymentMethod === opt.method"
+              class="tap flex w-full items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:outline-none"
+              :class="paymentMethod === opt.method ? 'border-brand-teal bg-pastel-mint/40 ring-1 ring-brand-teal' : 'border-line hover:border-brand-teal/50'"
+              @click="paymentMethod = opt.method"
+            >
+              <span class="flex h-11 w-16 shrink-0 items-center justify-center rounded-xl border border-line bg-white px-2">
+                <img :src="opt.logo" :alt="opt.title" :class="opt.logoClass" class="w-auto object-contain" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[14px] font-700 text-ink">{{ opt.title }}</span>
+                <span class="mt-0.5 block text-[12px] leading-snug text-muted">{{ opt.desc }}</span>
+              </span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
+                :class="paymentMethod === opt.method ? 'border-brand-teal' : 'border-line'"
+                aria-hidden="true"
+              >
+                <span v-if="paymentMethod === opt.method" class="h-2.5 w-2.5 rounded-full bg-brand-teal" />
+              </span>
+            </button>
           </div>
+          <p class="mt-3 flex gap-2 rounded-xl bg-brand-yellow/50 p-3 text-[12px] leading-relaxed text-ink/80">
+            <svg class="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
+            <span>Setelah pesanan dibuat, kamu mendapat <b>kode pembayaran</b> dan <b>nominal unik</b>. Bayar dalam 24 jam lalu unggah bukti — admin memverifikasi dan pesanan langsung diproses.</span>
+          </p>
         </div>
 
         <!-- 5 Ringkasan -->
@@ -578,7 +605,7 @@ const steps = [
         class="tap sticky bottom-[var(--bottom-bar-h)] mt-2 w-full rounded-full bg-brand-teal py-3.5 text-[15px] font-700 text-white active:bg-brand-teal-dark lg:bottom-0"
         :disabled="placing"
         @click="placeOrder"
-      >{{ placing ? 'Memproses…' : 'Bayar Sekarang' }}</button>
+      >{{ placing ? 'Memproses…' : 'Buat Pesanan' }}</button>
     </div>
   </div>
 </template>

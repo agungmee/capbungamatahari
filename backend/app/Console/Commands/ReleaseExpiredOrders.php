@@ -22,6 +22,8 @@ class ReleaseExpiredOrders extends Command
         $expired = Order::where('status', Order::STATUS_AWAITING)
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', now())
+            // Bukti sudah diunggah → tunggu keputusan admin, jangan dilepas.
+            ->whereDoesntHave('payment', fn ($q) => $q->where('status', \App\Models\Payment::STATUS_AWAITING_VERIFICATION))
             ->get();
 
         foreach ($expired as $order) {

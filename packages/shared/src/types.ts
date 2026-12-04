@@ -26,7 +26,11 @@ export type PaymentMethod =
   | 'ewallet_dana'
   | 'ewallet_shopeepay'
   | 'qris'
-  | 'cod';
+  | 'cod'
+  | 'mayar';
+
+/** Status pembayaran: manual = pending → awaiting_verification → success / rejected. */
+export type PaymentStatus = 'pending' | 'awaiting_verification' | 'rejected' | 'success' | 'failed' | 'refund';
 
 export type SortKey = 'terbaru' | 'harga_asc' | 'harga_desc' | 'terpopuler' | 'diskon';
 
@@ -185,6 +189,19 @@ export interface PaymentInstructions {
   checkout_url?: string | null;
   steps: string[];
   expires_at: string;
+  /** Pembayaran manual (BCA / QRIS): amount = base_amount + unique_code. */
+  base_amount?: number;
+  unique_code?: number;
+  payment_code?: string;
+  bank_logo?: string;
+  merchant_name?: string | null;
+  verification?: {
+    status: PaymentStatus;
+    proof_uploaded_at: string | null;
+    sender_name: string | null;
+    /** Alasan penolakan admin (status rejected). */
+    note: string | null;
+  };
 }
 
 export interface OrderTimelineEntry {
@@ -214,7 +231,15 @@ export interface Order {
   shipping_cost: number;
   discount: number;
   total: number;
-  payment: { method: PaymentMethod; instructions: PaymentInstructions | null; paid_at: string | null } | null;
+  payment: {
+    method: PaymentMethod;
+    status?: PaymentStatus | null;
+    payment_code?: string | null;
+    amount?: number;
+    unique_code?: number;
+    instructions: PaymentInstructions | null;
+    paid_at: string | null;
+  } | null;
   address: Address;
   shipping: { courier: string; service: string; cost: number; etd_days: number } | null;
   shipment: {
