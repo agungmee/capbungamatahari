@@ -227,3 +227,24 @@ it('memboking kurir luar daftar hardcode (Lion) memakai kode resmi biteship', fu
         && $req['courier_type'] === 'reg_pack');
     \Illuminate\Support\Facades\Cache::flush();
 });
+
+it('menolak booking kunci production selama alamat gudang masih contoh', function () {
+    Http::fake(['api.biteship.com/v1/orders' => Http::response(bookingSukses(), 200)]);
+
+    $order = dibayarOrder();
+    processToken();
+    config(['cbm.biteship.api_token' => 'biteship_live.xyz']);
+    \App\Models\Setting::put('store_address', 'Jl. Contoh Alamat No. 123, Menteng');
+    \App\Models\Setting::put('store_postal_code', '10310');
+
+    postJson("/api/v1/admin/orders/{$order->id}/process")
+        ->assertStatus(422)
+        ->assertJsonPath('errors.message', fn ($m) => str_contains((string) $m, 'Alamat gudang belum diisi'));
+
+    Http::assertNothingSent();
+    expect($order->fresh()->status)->toBe('dibayar');
+
+    // Alamat asli -> booking jalan.
+    \App\Models\Setting::put('store_address', 'Jl. Raya Bogor No. 5, Cibubur');
+    postJson("/api/v1/admin/orders/{$order->id}/process")->assertStatus(200);
+});

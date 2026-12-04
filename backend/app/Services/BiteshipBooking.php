@@ -45,6 +45,8 @@ final class BiteshipBooking
             (string) ($snapshot['service'] ?? ''),
         );
 
+        $this->assertRealOrigin();
+
         $address = $order->address_snapshot;
 
         $payload = [
@@ -78,6 +80,26 @@ final class BiteshipBooking
             'waybill_id' => (string) $data['courier']['waybill_id'],
             'tracking_id' => (string) ($data['courier']['tracking_id'] ?? ''),
         ];
+    }
+
+    /**
+     * Kunci production memanggil kurir sungguhan & memotong saldo: tolak
+     * booking selama alamat gudang masih kosong/contoh dari seeder.
+     */
+    private function assertRealOrigin(): void
+    {
+        if (! str_starts_with((string) config('cbm.biteship.api_token'), 'biteship_live.')) {
+            return;
+        }
+
+        $address = trim((string) Setting::get('store_address', ''));
+        $postal = trim((string) Setting::get('store_postal_code', ''));
+
+        if ($address === '' || $postal === '' || stripos($address, 'contoh') !== false) {
+            throw new \RuntimeException(
+                'Alamat gudang belum diisi. Lengkapi alamat & kode pos toko di Pengaturan sebelum memesan kurir.'
+            );
+        }
     }
 
     /** @return array{0: string, 1: string} [company, type] */
