@@ -147,7 +147,10 @@ class BiteshipWebhook
             'biteship_tracking_id' => $shipment->biteship_tracking_id ?: ($trackingId ?: null),
         ])->save();
 
-        $status = (string) ($payload['status'] ?? '');
+        // Webhook aktual mengirim snake_case (in_transit, dropping_off,
+        // return_in_transit, on_hold, courier_not_found) sedangkan dokumen
+        // memakai camelCase — normalkan ke camelCase sebelum dipetakan.
+        $status = lcfirst(str_replace('_', '', ucwords((string) ($payload['status'] ?? ''), '_')));
         $mapped = self::STATUS_MAP[$status] ?? null;
 
         if ($mapped !== null && $mapped !== $shipment->status) {

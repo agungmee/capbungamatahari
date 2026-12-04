@@ -255,3 +255,18 @@ it('closes the webhook when neither key nor secret is configured', function () {
     expect(BiteshipWebhook::secretPath())->toBe('');
     postJson('/api/v1/webhooks/biteship/'.substr(hash('sha256', ''), 0, 32), [])->assertStatus(401);
 });
+
+it('maps snake_case statuses as sent by the real Biteship webhook', function (string $raw, string $expected) {
+    $order = shippedOrder();
+
+    postJson(biteshipUrl(BiteshipWebhook::secretPath()), biteshipStatusPayload($raw))
+        ->assertStatus(200)
+        ->assertJsonPath('data.matched', true);
+
+    expect($order->shipment()->first()->status)->toBe($expected);
+})->with([
+    ['in_transit', 'dalam_perjalanan'],
+    ['dropping_off', 'dalam_perjalanan'],
+    ['on_hold', 'terkendala'],
+    ['courier_not_found', 'terkendala'],
+]);
