@@ -68,8 +68,9 @@ async function salinLinkMayar() {
   }
 }
 
-// --- Cetak label pengiriman (tersedia saat resi sudah terbit: status
-// Menunggu Dijemput / Dikirim). Barcode Code128 dari nomor resi. ---
+// --- Cetak label pengiriman (tersedia selama resi sudah terbit — termasuk
+// pesanan Selesai untuk cetak ulang/arsip — kecuali Dibatalkan).
+// Barcode Code128 dari nomor resi. ---
 
 const labelModal = reactive({ open: false });
 /** Logo brand di header label — bila berkas gagal dimuat, kembali ke teks. */
@@ -90,7 +91,7 @@ const resi = computed(() => order.value?.shipment?.tracking_number ?? '');
 
 const bisaCetakLabel = computed(() => {
   const current = order.value;
-  return !!current?.shipment?.tracking_number && ['diproses', 'dikirim'].includes(current.status);
+  return !!current?.shipment?.tracking_number && current.status !== 'dibatalkan';
 });
 
 const alamatTujuan = computed(() => {
