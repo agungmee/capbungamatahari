@@ -359,7 +359,7 @@ onMounted(load);
                 <th class="th">Ekspedisi / Resi</th>
                 <th class="th">Status</th>
                 <th v-if="pricesVisible" class="th">Total</th>
-                <th class="th text-right">Aksi</th>
+                <th class="th sticky-aksi text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -413,7 +413,7 @@ onMounted(load);
                 <td v-if="pricesVisible" class="td whitespace-nowrap">
                   {{ formatRupiah(order.total) }}
                 </td>
-                <td class="td text-right">
+                <td class="td sticky-aksi bg-white text-right">
                   <div class="flex items-center justify-end gap-2">
                     <button
                       v-if="canProcess && order.status === 'dibayar'"
@@ -446,3 +446,13 @@ onMounted(load);
     <ReorderCardModal :open="kartuOpen" @close="kartuOpen = false" />
   </div>
 </template>
+
+<style scoped>
+/* Kolom Aksi menempel di kanan saat tabel di-scroll horizontal. */
+.sticky-aksi {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: inset 1px 0 0 var(--color-line), -8px 0 12px -10px rgb(0 0 0 / 0.25);
+}
+</style>
