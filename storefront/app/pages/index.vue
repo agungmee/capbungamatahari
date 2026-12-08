@@ -42,7 +42,7 @@ const ALL_PER_PAGE = 24;
 
 const { data: allFirst } = await useAsyncData('all-products', async () => {
   try {
-    const { data, meta } = await apiFetch<Product[]>(`/products?per_page=${ALL_PER_PAGE}`);
+    const { data, meta } = await apiFetch<Product[]>(`/products?sort=beranda&per_page=${ALL_PER_PAGE}`);
     return {
       items: data,
       lastPage: Number(meta?.last_page ?? 1),
@@ -68,7 +68,7 @@ async function loadMoreProducts(): Promise<void> {
   const next = allPage.value + 1;
   try {
     const { data, meta } = await apiFetch<Product[]>(
-      `/products?per_page=${ALL_PER_PAGE}&page=${next}`,
+      `/products?sort=beranda&per_page=${ALL_PER_PAGE}&page=${next}`,
     );
     // Cegah duplikat bila respons ulang (mis. saat cache berubah di tengah jalan).
     const known = new Set(allProducts.value.map((p) => p.id));

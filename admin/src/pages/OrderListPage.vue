@@ -16,9 +16,11 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import PaginationNav from '@/components/ui/PaginationNav.vue';
 import SkeletonRows from '@/components/ui/SkeletonRows.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
+import ReorderCardModal from '@/components/orders/ReorderCardModal.vue';
 import { PAYMENT_LABELS, formatDateTime, formatRupiah, SHIPMENT_STATUS_LABELS } from '@cbm/shared';
 
 const route = useRoute();
+const kartuOpen = ref(false);
 const auth = useAuthStore();
 const toast = useToastStore();
 const confirm = useConfirmStore();
@@ -249,6 +251,10 @@ onMounted(load);
   <div>
     <PageHeader title="Pesanan" subtitle="Kelola pesanan masuk dan status pengirimannya">
       <template #actions>
+        <button type="button" class="btn btn-outline" @click="kartuOpen = true">
+          <AppIcon name="document" :size="16" />
+          Kartu Belanja Lagi
+        </button>
         <button type="button" class="btn btn-outline" :disabled="loading" @click="load">
           <AppIcon name="refresh" :size="16" :class="{ 'animate-spin': loading }" />
           Muat ulang
@@ -436,5 +442,7 @@ onMounted(load);
         <PaginationNav :page="page" :last-page="lastPage" :total="total" @change="goToPage" />
       </template>
     </div>
+
+    <ReorderCardModal :open="kartuOpen" @close="kartuOpen = false" />
   </div>
 </template>

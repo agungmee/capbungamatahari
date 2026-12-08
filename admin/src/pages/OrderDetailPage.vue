@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import JsBarcode from 'jsbarcode';
+import { qrSvg, storefrontHost, storefrontUrl } from '@/utils/qr';
 
 import type { PaymentInstructions } from '@cbm/shared';
 import type { AdminOrder, AdminOrderLog, AdminSettings } from '@/api/admin-types';
@@ -111,9 +112,23 @@ const jumlahBarang = computed(() =>
   (order.value?.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
 );
 
+/** QR menuju website (dengan penanda sumber) — dicetak di kaki label. */
+const labelQr = ref('');
+async function buatLabelQr() {
+  if (labelQr.value) return;
+  try {
+    labelQr.value = await qrSvg(
+      storefrontUrl('/', { utm_source: 'label', utm_medium: 'paket', utm_campaign: 'reorder' }),
+    );
+  } catch {
+    // QR gagal dibuat — label tetap tercetak tanpa QR.
+  }
+}
+
 watch(
   () => labelModal.open,
   async (open) => {
+    if (open) await buatLabelQr();
     if (!open || !resi.value) return;
     await nextTick();
     if (!barcodeEl.value) return;
@@ -620,9 +635,16 @@ onMounted(() => {
               <p v-if="order?.notes" class="mt-[1mm] truncate"><b>Catatan:</b> {{ order.notes }}</p>
             </div>
 
-            <p class="border-t border-black pt-[1mm] text-center text-[7pt] font-semibold">
-              Order {{ order?.order_number }} · Non-COD
-            </p>
+            <!-- QR ke website: penerima bisa belanja lagi langsung -->
+            <div class="flex items-center gap-[2.5mm] border-t border-black pt-[1.5mm]">
+              <div v-if="labelQr" class="label-qr h-[19mm] w-[19mm] shrink-0" v-html="labelQr"></div>
+              <div class="min-w-0 flex-1 leading-tight">
+                <p class="text-[8pt] font-extrabold">Belanja lagi lebih mudah!</p>
+                <p class="text-[7pt]">Scan QR atau kunjungi</p>
+                <p class="text-[9pt] font-bold">{{ storefrontHost() }}</p>
+                <p class="mt-[1mm] text-[6.5pt] font-semibold">Order {{ order?.order_number }} · Non-COD</p>
+              </div>
+            </div>
           </div>
         </div>
         <template #footer>
@@ -642,6 +664,11 @@ onMounted(() => {
    ukuran 100×150 mm (stiker label kurir umum). */
 #label-print-root {
   display: none;
+}
+.label-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 @media print {
   @page {

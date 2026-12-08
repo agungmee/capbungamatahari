@@ -166,6 +166,11 @@ class ProductQuery
                 Product::BASE_PRICE_SQL,
                 Product::EFFECTIVE_PRICE_SQL
             )),
+            // Urutan manual dari admin (section Semua Produk beranda); produk
+            // yang belum diurutkan menyusul, terbaru dulu.
+            'beranda' => $this->query
+                ->orderByRaw('products.home_position IS NULL, products.home_position ASC')
+                ->orderByDesc('created_at')->orderByDesc('id'),
             default => $this->query->orderByDesc('created_at')->orderByDesc('id'),
         };
 

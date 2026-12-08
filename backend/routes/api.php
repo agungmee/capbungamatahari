@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AdminImageController;
 use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Admin\AdminPageController;
 use App\Http\Controllers\Admin\AdminProductController;
+use App\Http\Controllers\Admin\AdminProductOrderController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminTutorialController;
@@ -137,6 +138,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/products', [AdminProductController::class, 'index']);
         Route::get('/products/export', [AdminProductController::class, 'exportCsv']);
         Route::post('/products/import', [AdminProductController::class, 'importCsv'])
+            ->middleware('role:super_admin,admin');
+        // Urutan section "Semua Produk" di beranda.
+        Route::get('/products/home-order', [AdminProductOrderController::class, 'index']);
+        Route::put('/products/home-order', [AdminProductOrderController::class, 'update'])
             ->middleware('role:super_admin,admin');
         Route::post('/products', [AdminProductController::class, 'store'])
             ->middleware('role:super_admin,admin');

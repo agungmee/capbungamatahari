@@ -14,6 +14,7 @@ import PaginationNav from '@/components/ui/PaginationNav.vue';
 import SkeletonRows from '@/components/ui/SkeletonRows.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import UiModal from '@/components/ui/UiModal.vue';
+import HomeOrderModal from '@/components/products/HomeOrderModal.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useConfirmStore } from '@/stores/confirm';
 import { useToastStore } from '@/stores/toast';
@@ -30,6 +31,7 @@ const confirm = useConfirmStore();
 const toast = useToastStore();
 
 const allowDelete = computed(() => canDelete(auth.user?.role));
+const homeOrderOpen = ref(false);
 
 /* ---------- Daftar produk ---------- */
 
@@ -244,6 +246,10 @@ onMounted(() => {
   <div>
     <PageHeader title="Produk" subtitle="Kelola katalog produk toko">
       <template #actions>
+        <button type="button" class="btn btn-outline" @click="homeOrderOpen = true">
+          <AppIcon name="sort" :size="16" />
+          Urutan Beranda
+        </button>
         <button type="button" class="btn btn-outline" :disabled="exporting" @click="exportCsv">
           <AppIcon name="download" :size="16" :class="{ 'animate-pulse': exporting }" />
           Ekspor CSV
@@ -473,5 +479,7 @@ onMounted(() => {
         </button>
       </template>
     </UiModal>
+
+    <HomeOrderModal :open="homeOrderOpen" @close="homeOrderOpen = false" />
   </div>
 </template>
