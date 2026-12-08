@@ -355,6 +355,24 @@ class AdminProductController extends Controller
         // publik yang mengirimnya sebagai array string URL.
         return [
             ...ProductDetailResource::make($product),
+            // Field yang dibutuhkan form edit tapi tidak ada di resource publik.
+            // Tanpa ini kategori tampak kosong setelah refresh, dan menyimpan
+            // ulang produk menghapus tag & SEO yang sudah ada.
+            'category_id' => $product->category_id,
+            'tags' => array_values($product->tags ?? []),
+            'meta' => [
+                'seo_title' => (string) ($product->meta['seo_title'] ?? ''),
+                'seo_description' => (string) ($product->meta['seo_description'] ?? ''),
+            ],
+            'variants' => collect(ProductDetailResource::make($product)['variants'] ?? [])
+                ->map(function (array $v) use ($product) {
+                    $model = $product->variants->firstWhere('id', $v['id']);
+
+                    return $v + [
+                        'sale_starts_at' => $model?->sale_starts_at?->toIso8601String(),
+                        'sale_ends_at' => $model?->sale_ends_at?->toIso8601String(),
+                    ];
+                })->all(),
             'status' => $product->status,
             'updated_at' => $product->updated_at?->toIso8601String(),
             // Kunci acak untuk URL edit — id internal tidak dikirim ke UI list.

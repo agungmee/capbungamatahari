@@ -60,3 +60,26 @@ it('keeps product edit keys unique across duplicates', function () {
 
     expect($copy->edit_key)->not->toBe($product->edit_key);
 });
+
+it('returns the fields the edit form needs so they survive a page refresh', function () {
+    Sanctum::actingAs(makeAdmin('super_admin'));
+    $category = makeCategory();
+    $product = makeProduct($category);
+    $product->update([
+        'tags' => ['pedas', 'botol'],
+        'meta' => ['seo_title' => 'Saus Sambal', 'seo_description' => 'Sambal botol 135 ml'],
+    ]);
+    $variant = $product->variants()->first();
+    $variant?->update(['sale_starts_at' => now()->addDay(), 'sale_ends_at' => now()->addDays(3)]);
+
+    $response = getJson('/api/v1/admin/products/'.$product->edit_key)->assertStatus(200);
+
+    $response->assertJsonPath('data.category_id', $category->id)
+        ->assertJsonPath('data.tags', ['pedas', 'botol'])
+        ->assertJsonPath('data.meta.seo_title', 'Saus Sambal')
+        ->assertJsonPath('data.meta.seo_description', 'Sambal botol 135 ml');
+
+    if ($variant) {
+        expect($response->json('data.variants.0.sale_starts_at'))->not->toBeNull();
+    }
+});
